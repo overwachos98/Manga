@@ -134,5 +134,10 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - Updated `ListTile` subtitle via `_LibraryEntryProgressSubtitle` (preserving existing Collection layout) to show `$status · read/total (percent%)` and a `LinearProgressIndicator`.
 - **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/library_progress_test.dart` → **2/2 passed** (no APK built).
 
+### 9. Collection Offline-Download Distinction — Implemented (Verified)
+- Added `downloadedChapterCountsByMangaProvider` in `lib/features/library/library_screen.dart` reusing `cachedChaptersProvider` (`CachedChapters` table, counting only `status == 'completed'`; temporary image cache ignored).
+- Updated `_LibraryEntryProgressSubtitle` to show an accent offline badge (`offline_pin_rounded` + `N cap. descargado(s)`) only for manga with completed offline chapters; saved-only entries show no badge.
+- **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/library_progress_test.dart` → **2/2 passed** (no APK built).
+
 ## Next Step
-- Collection reading progress is committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.
+- Collection offline-download distinction is committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.

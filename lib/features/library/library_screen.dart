@@ -10,6 +10,7 @@ import '../../core/widgets/vineta_widgets.dart';
 import '../../data/providers/manga_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../catalog/catalog_providers.dart';
+import '../downloads/downloads_screen.dart';
 import '../favorites/favorites_view.dart';
 import '../settings/settings_providers.dart';
 
@@ -41,6 +42,20 @@ final completedChaptersByMangaProvider =
         }
         return map;
       });
+    });
+
+/// Completed offline chapter counts keyed by `mangaId` from `cached_chapters`.
+/// Temporary image cache (`img_cache/`) is never counted as downloaded.
+final downloadedChapterCountsByMangaProvider =
+    Provider.autoDispose<Map<String, int>>((ref) {
+      final chapters =
+          ref.watch(cachedChaptersProvider).value ?? const <CachedChapter>[];
+      final counts = <String, int>{};
+      for (final chapter in chapters) {
+        if (chapter.status != 'completed') continue;
+        counts[chapter.mangaId] = (counts[chapter.mangaId] ?? 0) + 1;
+      }
+      return counts;
     });
 
 /// Computes chapters read versus total available chapters for a manga.
@@ -467,6 +482,8 @@ class _LibraryEntryProgressSubtitle extends ConsumerWidget {
     final completedIds =
         ref.watch(completedChaptersByMangaProvider).value?[mangaId] ??
         const <String>{};
+    final downloadedCount =
+        ref.watch(downloadedChapterCountsByMangaProvider)[mangaId] ?? 0;
     final chapters = ref
         .watch(
           mangaAllChaptersProvider((
@@ -481,7 +498,38 @@ class _LibraryEntryProgressSubtitle extends ConsumerWidget {
         ? null
         : calculateMangaReadingProgress(completedIds, chapters);
 
-    if (progress == null) {
+    final offlineBadge = downloadedCount > 0
+        ? Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.offline_pin_rounded,
+                  size: 14,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    downloadedCount == 1
+                        ? '1 cap. descargado'
+                        : '$downloadedCount cap. descargados',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.accent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : null;
+
+    if (progress == null && offlineBadge == null) {
       return Text(statusLabel);
     }
 
@@ -491,21 +539,26 @@ class _LibraryEntryProgressSubtitle extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '$statusLabel · ${progress.read}/${progress.total} (${progress.percent}%)',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(
-              value: progress.ratio,
-              minHeight: 3,
-              backgroundColor: AppColors.border,
-              color: AppColors.accent,
+          if (progress == null)
+            Text(statusLabel, maxLines: 1, overflow: TextOverflow.ellipsis)
+          else ...[
+            Text(
+              '$statusLabel · ${progress.read}/${progress.total} (${progress.percent}%)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
+            const SizedBox(height: AppSpacing.xs),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: progress.ratio,
+                minHeight: 3,
+                backgroundColor: AppColors.border,
+                color: AppColors.accent,
+              ),
+            ),
+          ],
+          ?offlineBadge,
         ],
       ),
     );
