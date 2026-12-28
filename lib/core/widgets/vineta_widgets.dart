@@ -249,6 +249,98 @@ class VinetaMangaCard extends StatelessWidget {
   }
 }
 
+/// Shared horizontal manga feed carousel used in Home and Explore.
+class MangaFeedCarouselSection extends StatelessWidget {
+  const MangaFeedCarouselSection({
+    super.key,
+    required this.title,
+    required this.items,
+    required this.isLoading,
+    required this.onRetry,
+    required this.onTapManga,
+    this.error,
+    this.trailing,
+  });
+
+  final String title;
+  final List<MangaSummary>? items;
+  final bool isLoading;
+  final Object? error;
+  final VoidCallback onRetry;
+  final ValueChanged<MangaSummary> onTapManga;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final err = error;
+    final list = items;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        VinetaSectionHeader(title: title, trailing: trailing),
+        const SizedBox(height: AppSpacing.md),
+        if (isLoading)
+          const SizedBox(
+            height: 204,
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (err != null)
+          VinetaSurfaceCard(
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline_rounded, color: AppColors.error),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    localizeAppError(err, l10n),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
+              ],
+            ),
+          )
+        else if (list == null || list.isEmpty)
+          VinetaSurfaceCard(
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.inbox_outlined,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    'Sin resultados disponibles en los idiomas configurados.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          SizedBox(
+            height: 204,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: list.length,
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.md),
+              itemBuilder: (context, index) {
+                final manga = list[index];
+                return VinetaMangaCard(
+                  manga: manga,
+                  width: 112,
+                  onTap: () => onTapManga(manga),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Maps typed application exceptions to localized es-419 messages.
 String localizeAppError(Object error, AppLocalizations l10n) {
   return switch (error) {

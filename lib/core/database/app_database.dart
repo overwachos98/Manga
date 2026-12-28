@@ -123,6 +123,11 @@ class AppDatabase extends _$AppDatabase {
   Stream<List<ReadingProgressData>> watchMangaProgress(String mangaId) =>
       (select(readingProgress)..where((t) => t.mangaId.equals(mangaId))).watch();
 
+  Stream<List<ReadingProgressData>> watchAllProgress() =>
+      (select(readingProgress)
+            ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+          .watch();
+
   Future<void> saveReadingProgress(ReadingProgressCompanion entry) =>
       into(readingProgress).insertOnConflictUpdate(entry);
 

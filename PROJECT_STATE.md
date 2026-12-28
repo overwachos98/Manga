@@ -120,5 +120,13 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - Preserved `applicationId` (`app.vineta.reader`), `vineta.sqlite`, internal Dart identifiers, and stored user data unchanged.
 - **Verification:** `flutter gen-l10n` succeeded; `flutter analyze` → **No issues found!**; `flutter test test/widget_test.dart` → **1/1 passed** (no APK built).
 
+### 7. Home Screen Improvements (`Favoritos` + Grid/List + Explore Feeds) — Implemented (Verified)
+- Home now displays **Favoritos** first (with cover images resolved via `mangaDetailsProvider` + `mangaCache` title fallback), followed by **Continuar leyendo** and **Recién agregados**.
+- Added persistent Grid/List view toggle (`SettingsKeys.homeViewMode` = `'home.view_mode'` in Drift `app_settings`, default `'grid'`, zero schema migration).
+  - **Grid:** 3-column `VinetaMangaCard` covers with titles (`childAspectRatio: 0.56`).
+  - **List:** left thumbnail cover (`52x74`), right title, latest reading progress from `AppDatabase.watchAllProgress()` (`latestProgressByMangaProvider`), linear progress bar, and quick resume button.
+- Moved **Actualizados recientemente** and **Populares** carousels to `ExploreScreen` (shown on initial discovery view before searching/paging), sharing `MangaFeedCarouselSection` in `vineta_widgets.dart`.
+- **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/widget_test.dart test/source_registry_test.dart` → **5/5 passed** (2/2 widget + 3/3 source registry; no APK built).
+
 ## Next Step
-- Branding update (`YOMIKA` / `Colección`) is committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.
+- Home screen improvements are committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.

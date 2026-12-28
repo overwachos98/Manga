@@ -73,6 +73,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     final query = ref.watch(exploreQueryProvider);
     final resultsAsync = ref.watch(exploreResultsProvider);
     final filterCount = _activeFilterCount(query);
+    final showDiscoverySections =
+        (query.query == null || query.query!.trim().isEmpty) &&
+        query.offset == 0;
+    final recentAsync = showDiscoverySections
+        ? ref.watch(recentlyUpdatedMangaProvider)
+        : null;
+    final popularAsync = showDiscoverySections
+        ? ref.watch(popularMangaProvider)
+        : null;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.exploreTitle)),
@@ -169,17 +178,115 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 return RefreshIndicator(
                   onRefresh: () async {
                     ref.invalidate(exploreResultsProvider);
-                    await ref.read(exploreResultsProvider.future).catchError(
-                      (_) => const PagedResult<MangaSummary>(
-                        items: [],
-                        total: 0,
-                        offset: 0,
-                        limit: 0,
+                    final futures = <Future<Object?>>[
+                      ref.read(exploreResultsProvider.future).catchError(
+                        (_) => const PagedResult<MangaSummary>(
+                          items: [],
+                          total: 0,
+                          offset: 0,
+                          limit: 0,
+                        ),
                       ),
-                    );
+                    ];
+                    if (showDiscoverySections) {
+                      ref.invalidate(recentlyUpdatedMangaProvider);
+                      ref.invalidate(popularMangaProvider);
+                      futures.addAll([
+                        ref
+                            .read(recentlyUpdatedMangaProvider.future)
+                            .catchError(
+                              (_) => const PagedResult<MangaSummary>(
+                                items: [],
+                                total: 0,
+                                offset: 0,
+                                limit: 0,
+                              ),
+                            ),
+                        ref.read(popularMangaProvider.future).catchError(
+                          (_) => const PagedResult<MangaSummary>(
+                            items: [],
+                            total: 0,
+                            offset: 0,
+                            limit: 0,
+                          ),
+                        ),
+                      ]);
+                    }
+                    await Future.wait<Object?>(futures);
                   },
                   child: CustomScrollView(
                     slivers: [
+                      if (showDiscoverySections &&
+                          recentAsync != null &&
+                          popularAsync != null)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              0,
+                              AppSpacing.lg,
+                              AppSpacing.lg,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                MangaFeedCarouselSection(
+                                  title: l10n.homeRecentUpdates,
+                                  items: recentAsync.value?.items,
+                                  isLoading: recentAsync.isLoading,
+                                  error: recentAsync.error,
+                                  onRetry: () => ref.invalidate(
+                                    recentlyUpdatedMangaProvider,
+                                  ),
+                                  onTapManga: (manga) =>
+                                      context.push('/manga/${manga.id}'),
+                                  trailing: TextButton(
+                                    onPressed: () {
+                                      ref
+                                          .read(exploreQueryProvider.notifier)
+                                          .update(
+                                            query.copyWith(
+                                              clearQuery: true,
+                                              sort: MangaSort
+                                                  .latestUploadedChapter,
+                                              offset: 0,
+                                            ),
+                                          );
+                                    },
+                                    child: const Text('Ordenar'),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xl),
+                                MangaFeedCarouselSection(
+                                  title: l10n.homePopular,
+                                  items: popularAsync.value?.items,
+                                  isLoading: popularAsync.isLoading,
+                                  error: popularAsync.error,
+                                  onRetry: () =>
+                                      ref.invalidate(popularMangaProvider),
+                                  onTapManga: (manga) =>
+                                      context.push('/manga/${manga.id}'),
+                                  trailing: TextButton(
+                                    onPressed: () {
+                                      ref
+                                          .read(exploreQueryProvider.notifier)
+                                          .update(
+                                            query.copyWith(
+                                              clearQuery: true,
+                                              sort: MangaSort.followedCount,
+                                              offset: 0,
+                                            ),
+                                          );
+                                    },
+                                    child: const Text('Ordenar'),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xl),
+                                VinetaSectionHeader(title: l10n.exploreTitle),
+                              ],
+                            ),
+                          ),
+                        ),
                       SliverPadding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.lg,

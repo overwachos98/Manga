@@ -20,6 +20,7 @@ class AppSettingsState {
     this.activeSourceId = SourceRegistry.defaultSourceId,
     this.wifiOnlyDownloads = true,
     this.tempCacheLimitMb = 500,
+    this.homeViewMode = 'grid',
   });
 
   final String defaultReaderMode; // 'vertical' | 'paginated'
@@ -32,10 +33,12 @@ class AppSettingsState {
   final String activeSourceId;
   final bool wifiOnlyDownloads;
   final int tempCacheLimitMb;
+  final String homeViewMode; // 'grid' | 'list'
 
   bool get isDataSaver => imageQuality == 'data-saver';
   bool get isVertical => defaultReaderMode != 'paginated';
   bool get isRtl => defaultDirection != 'ltr';
+  bool get isHomeGrid => homeViewMode != 'list';
 
   AppSettingsState copyWith({
     String? defaultReaderMode,
@@ -48,6 +51,7 @@ class AppSettingsState {
     String? activeSourceId,
     bool? wifiOnlyDownloads,
     int? tempCacheLimitMb,
+    String? homeViewMode,
   }) {
     return AppSettingsState(
       defaultReaderMode: defaultReaderMode ?? this.defaultReaderMode,
@@ -60,6 +64,7 @@ class AppSettingsState {
       activeSourceId: activeSourceId ?? this.activeSourceId,
       wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
       tempCacheLimitMb: tempCacheLimitMb ?? this.tempCacheLimitMb,
+      homeViewMode: homeViewMode ?? this.homeViewMode,
     );
   }
 
@@ -106,6 +111,9 @@ class AppSettingsState {
           SourceRegistry.defaultSourceId,
       wifiOnlyDownloads: decode<bool>(SettingsKeys.wifiOnlyDownloads) ?? true,
       tempCacheLimitMb: decode<int>(SettingsKeys.tempCacheLimitMb) ?? 500,
+      homeViewMode: decode<String>(SettingsKeys.homeViewMode) == 'list'
+          ? 'list'
+          : 'grid',
     );
   }
 }
@@ -164,6 +172,15 @@ class AppSettingsController extends AsyncNotifier<AppSettingsState> {
 
   Future<void> setWifiOnlyDownloads(bool enabled) =>
       _save(SettingsKeys.wifiOnlyDownloads, enabled, (s) => s.copyWith(wifiOnlyDownloads: enabled));
+
+  Future<void> setHomeViewMode(String mode) {
+    final normalized = mode == 'list' ? 'list' : 'grid';
+    return _save(
+      SettingsKeys.homeViewMode,
+      normalized,
+      (s) => s.copyWith(homeViewMode: normalized),
+    );
+  }
 
   Future<void> setTempCacheLimitMb(int mb) async {
     await _save(

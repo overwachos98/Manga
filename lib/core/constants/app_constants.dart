@@ -63,4 +63,5 @@ abstract final class SettingsKeys {
   static const String activeSourceId = 'content.active_source_id';
   static const String wifiOnlyDownloads = 'storage.wifi_only';
   static const String tempCacheLimitMb = 'storage.temp_cache_limit_mb';
+  static const String homeViewMode = 'home.view_mode';
 }
