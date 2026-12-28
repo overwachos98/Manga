@@ -47,7 +47,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get homeEmptySubtitle =>
-      'El catálogo de MangaDex se conectará en la Fase 3.';
+      'Explora el catálogo de MangaDex para empezar tu lectura.';
 
   @override
   String get exploreTitle => 'Explorar';
@@ -60,7 +60,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get exploreEmptySubtitle =>
-      'Busca y filtra por género, estado, clasificación e idioma en la Fase 3.';
+      'Busca y filtra por género, estado, clasificación e idioma.';
 
   @override
   String get mangaDetailsTitle => 'Detalles';
@@ -80,7 +80,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mangaDetailsPlaceholder =>
-      'Detalles, sinopsis, atribución y capítulos se conectarán en la Fase 3.';
+      'No se pudieron cargar los detalles de este título.';
 
   @override
   String get readerTitle => 'Lector';
@@ -99,7 +99,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get readerPlaceholder =>
-      'Motor de lectura vertical/paginado, RTL/LTR y progreso se conectarán en la Fase 4.';
+      'Abre un capítulo desde Detalles o Biblioteca.';
 
   @override
   String get libraryTitle => 'Biblioteca';
@@ -307,7 +307,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get homeEmptySubtitle =>
-      'El catálogo de MangaDex se conectará en la Fase 3.';
+      'Explora el catálogo de MangaDex para empezar tu lectura.';
 
   @override
   String get exploreTitle => 'Explorar';
@@ -320,7 +320,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get exploreEmptySubtitle =>
-      'Busca y filtra por género, estado, clasificación e idioma en la Fase 3.';
+      'Busca y filtra por género, estado, clasificación e idioma.';
 
   @override
   String get mangaDetailsTitle => 'Detalles';
@@ -340,7 +340,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get mangaDetailsPlaceholder =>
-      'Detalles, sinopsis, atribución y capítulos se conectarán en la Fase 3.';
+      'No se pudieron cargar los detalles de este título.';
 
   @override
   String get readerTitle => 'Lector';
@@ -359,7 +359,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get readerPlaceholder =>
-      'Motor de lectura vertical/paginado, RTL/LTR y progreso se conectarán en la Fase 4.';
+      'Abre un capítulo desde Detalles o Biblioteca.';
 
   @override
   String get libraryTitle => 'Biblioteca';

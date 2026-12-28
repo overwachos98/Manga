@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/providers/manga_provider.dart';
+import '../../l10n/app_localizations.dart';
 import '../constants/app_constants.dart';
+import '../network/app_exception.dart';
 
 /// Shared flat dark surface container with 1dp #262933 border.
 class VinetaSurfaceCard extends StatelessWidget {
@@ -134,4 +137,120 @@ class VinetaSectionHeader extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Network cover thumbnail with non-spoofed User-Agent and dark fallback.
+class VinetaCoverImage extends StatelessWidget {
+  const VinetaCoverImage({
+    super.key,
+    required this.url,
+    this.fit = BoxFit.cover,
+    this.borderRadius = AppSpacing.cardRadius,
+  });
+
+  final String? url;
+  final BoxFit fit;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(borderRadius);
+    final resolved = url;
+    return ClipRRect(
+      borderRadius: radius,
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surfaceElevated,
+          borderRadius: radius,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: resolved == null || resolved.isEmpty
+            ? const Center(
+                child: Icon(
+                  Icons.menu_book_outlined,
+                  color: AppColors.textSecondary,
+                  size: 28,
+                ),
+              )
+            : Image.network(
+                resolved,
+                fit: fit,
+                headers: const {'User-Agent': ApiConstants.userAgent},
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+                  return const Center(
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return const Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: AppColors.textSecondary,
+                      size: 24,
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+/// Compact cover card used in Home carousels and Explore grid.
+class VinetaMangaCard extends StatelessWidget {
+  const VinetaMangaCard({
+    super.key,
+    required this.manga,
+    required this.onTap,
+    this.width,
+  });
+
+  final MangaSummary manga;
+  final VoidCallback onTap;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = InkWell(
+      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 0.7,
+            child: VinetaCoverImage(url: manga.coverUrl(size: 256)),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            manga.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              height: 1.25,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (width == null) return card;
+    return SizedBox(width: width, child: card);
+  }
+}
+
+/// Maps typed application exceptions to localized es-419 messages.
+String localizeAppError(Object error, AppLocalizations l10n) {
+  return switch (error) {
+    RateLimitException() => l10n.errorRateLimited,
+    ForbiddenCooldownException() => l10n.errorForbiddenCooldown,
+    NetworkException() => l10n.errorNetwork,
+    _ => l10n.errorGeneric,
+  };
 }

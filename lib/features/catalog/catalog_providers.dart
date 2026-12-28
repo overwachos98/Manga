@@ -2,41 +2,80 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/core_providers.dart';
 import '../../data/providers/manga_provider.dart';
+import '../settings/settings_providers.dart';
 
 /// Cached MangaDex tag catalog (genres, themes, formats).
 final mangaTagsProvider = FutureProvider<List<MangaTag>>((ref) {
   return ref.watch(mangaProvider).getTags();
 });
 
-/// Home feed: popular manga prioritizing `es-la`.
+/// Home feed: popular manga prioritizing user-configured languages.
 final popularMangaProvider =
     FutureProvider.autoDispose<PagedResult<MangaSummary>>((ref) {
-      return ref.watch(mangaProvider).getPopularManga();
+      final settings =
+          ref.watch(appSettingsProvider).value ?? const AppSettingsState();
+      return ref
+          .watch(mangaProvider)
+          .getPopularManga(
+            limit: 16,
+            languages: settings.chapterLanguages,
+            contentRatings: settings.contentRatings,
+          );
     });
 
 /// Home feed: manga with the latest uploaded chapters.
 final recentlyUpdatedMangaProvider =
     FutureProvider.autoDispose<PagedResult<MangaSummary>>((ref) {
-      return ref.watch(mangaProvider).getRecentlyUpdatedManga();
+      final settings =
+          ref.watch(appSettingsProvider).value ?? const AppSettingsState();
+      return ref
+          .watch(mangaProvider)
+          .getRecentlyUpdatedManga(
+            limit: 16,
+            languages: settings.chapterLanguages,
+            contentRatings: settings.contentRatings,
+          );
     });
 
 /// Home feed: newly added titles.
 final newMangaProvider = FutureProvider.autoDispose<PagedResult<MangaSummary>>((
   ref,
 ) {
-  return ref.watch(mangaProvider).getNewManga();
+  final settings =
+      ref.watch(appSettingsProvider).value ?? const AppSettingsState();
+  return ref
+      .watch(mangaProvider)
+      .getNewManga(
+        limit: 16,
+        languages: settings.chapterLanguages,
+        contentRatings: settings.contentRatings,
+      );
 });
 
 /// Home feed: recent chapters stream with scanlation group attribution.
 final recentChaptersProvider =
     FutureProvider.autoDispose<PagedResult<RecentChapterUpdate>>((ref) {
-      return ref.watch(mangaProvider).getRecentChapters();
+      final settings =
+          ref.watch(appSettingsProvider).value ?? const AppSettingsState();
+      return ref
+          .watch(mangaProvider)
+          .getRecentChapters(
+            languages: settings.chapterLanguages,
+            contentRatings: settings.contentRatings,
+          );
     });
 
 /// Explore query state controller (search text, filters, sort, pagination).
 class ExploreQueryController extends Notifier<MangaQuery> {
   @override
-  MangaQuery build() => const MangaQuery();
+  MangaQuery build() {
+    final settings =
+        ref.read(appSettingsProvider).value ?? const AppSettingsState();
+    return MangaQuery(
+      languages: settings.chapterLanguages,
+      contentRatings: settings.contentRatings,
+    );
+  }
 
   void update(MangaQuery next) => state = next;
 
@@ -52,7 +91,14 @@ class ExploreQueryController extends Notifier<MangaQuery> {
 
   void setOffset(int offset) => state = state.copyWith(offset: offset);
 
-  void reset() => state = const MangaQuery();
+  void reset() {
+    final settings =
+        ref.read(appSettingsProvider).value ?? const AppSettingsState();
+    state = MangaQuery(
+      languages: settings.chapterLanguages,
+      contentRatings: settings.contentRatings,
+    );
+  }
 }
 
 final exploreQueryProvider =

@@ -34,15 +34,15 @@
 - [x] Verification: `flutter analyze` → **No issues found!**; `flutter test` → **16/16 passed**.
 - [x] Release APK (`flutter build apk --release`, zero compilation errors):
   - **Path:** `/home/antigravity/overwachos98/Manga/build/app/outputs/flutter-apk/app-release.apk`
-  - **Size:** `61,886,721` bytes (`61.9 MB` / `59.0 MiB`)
+  - **Size:** `62,492,645` bytes (`62.5 MB` / `59.6 MiB`)
   - **Version:** `1.0.0+1` (`versionName=1.0.0`, `versionCode=1`, `applicationId=app.vineta.reader`, `minSdk=24`, `targetSdk=36`)
   - **Signing:** debug key (placeholder in `android/app/build.gradle.kts`)
-  - **SHA-256:** `293b03e8fb72c79adfebc2360cc972423d4a8def36b1e945af244c541d0df61a`
+  - **SHA-256:** `691cf16b5ce54d0a20e9eb4485b3c4a721d33ba01be3792f59850b410b3d0a1a`
 
 ## Planned Feature Checklist (12/12 preserved)
-- [~] Home (`Inicio`) — live Continue Reading wired; catalog feed UI binding next
-- [~] Explore (`Explorar`) — API & state ready; UI binding next
-- [~] Manga details (`Detalles`) — API & attribution ready; UI binding next
+- [x] Home (`Inicio`) — live Continue Reading + MangaDex carousels (`recent`, `popular`, `new`) wired
+- [x] Explore (`Explorar`) — live MangaDex search, filters (sort/status/rating/language/genres), pagination wired
+- [x] Manga details (`Detalles`) — live MangaDex details, attribution, favorite toggle, and chapter feed wired
 - [x] Vertical reader (`Lector vertical`)
 - [x] Paginated reader (`Lector paginado`)
 - [x] Reading direction (`RTL / LTR`)
@@ -54,4 +54,4 @@
 - [x] Settings (`Ajustes`) & About/Attribution
 
 ## Next Step
-- **Phase 5 is NOT started.** Awaiting user approval.
+- **Phase 5 remaining:** offline download queue (if approved). Home, Explore, and Manga Details live bindings are complete.

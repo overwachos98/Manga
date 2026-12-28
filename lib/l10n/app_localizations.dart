@@ -172,7 +172,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeEmptySubtitle.
   ///
   /// In es, this message translates to:
-  /// **'El catálogo de MangaDex se conectará en la Fase 3.'**
+  /// **'Explora el catálogo de MangaDex para empezar tu lectura.'**
   String get homeEmptySubtitle;
 
   /// No description provided for @exploreTitle.
@@ -196,7 +196,7 @@ abstract class AppLocalizations {
   /// No description provided for @exploreEmptySubtitle.
   ///
   /// In es, this message translates to:
-  /// **'Busca y filtra por género, estado, clasificación e idioma en la Fase 3.'**
+  /// **'Busca y filtra por género, estado, clasificación e idioma.'**
   String get exploreEmptySubtitle;
 
   /// No description provided for @mangaDetailsTitle.
@@ -232,7 +232,7 @@ abstract class AppLocalizations {
   /// No description provided for @mangaDetailsPlaceholder.
   ///
   /// In es, this message translates to:
-  /// **'Detalles, sinopsis, atribución y capítulos se conectarán en la Fase 3.'**
+  /// **'No se pudieron cargar los detalles de este título.'**
   String get mangaDetailsPlaceholder;
 
   /// No description provided for @readerTitle.
@@ -268,7 +268,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerPlaceholder.
   ///
   /// In es, this message translates to:
-  /// **'Motor de lectura vertical/paginado, RTL/LTR y progreso se conectarán en la Fase 4.'**
+  /// **'Abre un capítulo desde Detalles o Biblioteca.'**
   String get readerPlaceholder;
 
   /// No description provided for @libraryTitle.
