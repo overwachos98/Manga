@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/core_providers.dart';
 import '../../data/providers/manga_provider.dart';
+import '../../data/providers/manhwaweb/manhwaweb_provider.dart';
 import '../settings/settings_providers.dart';
 
 typedef ReaderPageImageArgs = ({
@@ -20,11 +21,13 @@ final readerPageBytesProvider = FutureProvider.autoDispose
       final cache = ref.watch(imageCacheServiceProvider);
       final isMangaDexActive =
           ref.watch(activeSourceIdProvider) == 'mangadex';
+      final imageHeaders = ManhwaWebProvider.imageHeadersForUrl(args.url);
       final bytes = await cache.getImageBytes(
         args.url,
         offlineLocalPath: args.offlineLocalPath,
         forceNetwork: args.forceNetwork,
-        reportAtHome: isMangaDexActive,
+        reportAtHome: isMangaDexActive && imageHeaders.isEmpty,
+        headers: imageHeaders.isEmpty ? null : imageHeaders,
       );
       return Uint8List.fromList(bytes);
     });

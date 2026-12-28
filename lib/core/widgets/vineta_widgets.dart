@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/providers/manga_provider.dart';
+import '../../data/providers/manhwaweb/manhwaweb_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../constants/app_constants.dart';
 import '../network/app_exception.dart';
@@ -175,7 +176,10 @@ class VinetaCoverImage extends StatelessWidget {
             : Image.network(
                 resolved,
                 fit: fit,
-                headers: const {'User-Agent': ApiConstants.userAgent},
+                headers: {
+                  'User-Agent': ApiConstants.userAgent,
+                  ...ManhwaWebProvider.imageHeadersForUrl(resolved),
+                },
                 loadingBuilder: (context, child, progress) {
                   if (progress == null) return child;
                   return const Center(

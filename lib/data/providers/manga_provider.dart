@@ -214,6 +214,7 @@ class ChapterPages {
     required this.dataFiles,
     required this.dataSaverFiles,
     required this.fetchedAt,
+    this.directUrls,
   });
 
   final String chapterId;
@@ -222,6 +223,9 @@ class ChapterPages {
   final List<String> dataFiles;
   final List<String> dataSaverFiles;
   final DateTime fetchedAt;
+
+  /// Optional pre-resolved absolute page URLs for non-MangaDex sources.
+  final List<String>? directUrls;
 
   bool isExpired({
     DateTime? now,
@@ -232,6 +236,8 @@ class ChapterPages {
   }
 
   List<String> urlsFor({required bool dataSaver}) {
+    final resolved = directUrls;
+    if (resolved != null) return resolved;
     final quality = dataSaver ? 'data-saver' : 'data';
     final files = dataSaver ? dataSaverFiles : dataFiles;
     // Always treat baseUrl from /at-home/server/{id} as an opaque string as-is.

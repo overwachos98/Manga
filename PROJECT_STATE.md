@@ -98,5 +98,11 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - **Architecture note:** Viñeta uses `MangaProvider` (not `MangaSource`) + `SourceRegistry`. `ChapterPages.urlsFor` currently assumes MangaDex's `baseUrl/quality/hash/file` format and would need a small extension for direct page URLs if an accessible/permitted source is added later.
 - **Action taken:** Source **not** implemented. MangaDex and all existing features remain unchanged.
 
+### 4. ManhwaWeb Provider — Implemented (Verified)
+- **Source:** `lib/data/providers/manhwaweb/manhwaweb_provider.dart` registered in `sourceRegistryProvider` as `'manhwaweb'` (MangaDex remains default `'mangadex'`).
+- **API migration:** Reference Railway host (`manhwawebbackend-production.up.railway.app`) returns 404; live public API uses `https://api.manhwaweb.com` (`/manhwa/nuevos`, `/latest/new-manhwa`, `/manhwa/library`, `/manhwa/see/{slug}`, `/chapters/see_new/{slug}`). Verified HTTP 200 without Cloudflare bypass.
+- **Minimal shared updates:** Added optional `ChapterPages.directUrls` (MangaDex path unchanged), optional `headers` on `ImageCacheService.getImageBytes`, and host-scoped `Referer: https://manhwaweb.com/` on `VinetaCoverImage` and `readerPageBytesProvider` (disabling MangaDex@Home reporting for ManhwaWeb images).
+- **Verification:** `flutter analyze` → **No issues found!**; `flutter test` → **29/29 passed** (added `test/manhwaweb_provider_test.dart`).
+
 ## Next Step
-- ZonaTMO.org blocked by Cloudflare 403 (`error code: 1005`) and unverified API/permissions; **not implemented**. Awaiting an alternative officially accessible source or Phase 5 offline download queue approval.
+- ManhwaWeb source added alongside unchanged MangaDex default. **Awaiting user approval** before Phase 5 offline download queue or further sources.

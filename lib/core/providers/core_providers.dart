@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers/manga_provider.dart';
 import '../../data/providers/mangadex/mangadex_provider.dart';
+import '../../data/providers/manhwaweb/manhwaweb_provider.dart';
 import '../../data/providers/source_registry.dart';
 import '../../features/settings/settings_providers.dart';
 import '../constants/app_constants.dart';
@@ -20,10 +21,17 @@ final mangaDexHttpClientProvider = Provider<MangaDexHttpClient>((ref) {
   return client;
 });
 
+final manhwaWebProviderInstance = Provider<ManhwaWebProvider>((ref) {
+  final provider = ManhwaWebProvider();
+  ref.onDispose(provider.dispose);
+  return provider;
+});
+
 /// Registry of approved catalog sources (MangaDex default).
 /// Register additional compliant [MangaProvider] implementations here.
 final sourceRegistryProvider = Provider<SourceRegistry>((ref) {
   final client = ref.watch(mangaDexHttpClientProvider);
+  final manhwaWeb = ref.watch(manhwaWebProviderInstance);
   return SourceRegistry([
     RegisteredSource(
       descriptor: const SourceDescriptor(
@@ -35,6 +43,17 @@ final sourceRegistryProvider = Provider<SourceRegistry>((ref) {
         isNsfwCapable: true,
       ),
       provider: MangaDexProvider(client),
+    ),
+    RegisteredSource(
+      descriptor: const SourceDescriptor(
+        id: ManhwaWebProvider.sourceId,
+        name: 'ManhwaWeb',
+        baseUrl: ManhwaWebProvider.baseUrl,
+        supportsFilters: true,
+        supportsRatings: true,
+        isNsfwCapable: true,
+      ),
+      provider: manhwaWeb,
     ),
   ]);
 });

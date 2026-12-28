@@ -63,6 +63,7 @@ class ImageCacheService {
     String? offlineLocalPath,
     bool forceNetwork = false,
     bool reportAtHome = true,
+    Map<String, String>? headers,
   }) async {
     if (offlineLocalPath != null && offlineLocalPath.isNotEmpty) {
       final offlineFile = File(offlineLocalPath);
@@ -87,7 +88,10 @@ class ImageCacheService {
     try {
       final response = await _httpClient.mediaDio.get<List<int>>(
         url,
-        options: Options(responseType: ResponseType.bytes),
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: headers,
+        ),
       );
       stopwatch.stop();
       final bytes = response.data ?? const <int>[];
