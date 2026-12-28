@@ -92,7 +92,50 @@ calculateMangaReadingProgress(
   );
 }
 
-enum _LibrarySort { recent, title, unread }
+enum LibrarySort { recentlyAdded, title, progress, recentlyRead }
+
+/// Sorts library entries according to [sort] using cached titles and optional
+/// per-manga reading progress ratios (0.0–1.0).
+List<LibraryEntry> sortLibraryEntries(
+  List<LibraryEntry> entries, {
+  required LibrarySort sort,
+  required Map<String, String> titles,
+  Map<String, double> progressByManga = const {},
+}) {
+  int compareTitle(LibraryEntry a, LibraryEntry b) {
+    final aTitle = (titles[a.mangaId] ?? a.mangaId).toLowerCase();
+    final bTitle = (titles[b.mangaId] ?? b.mangaId).toLowerCase();
+    return aTitle.compareTo(bTitle);
+  }
+
+  final sorted = List<LibraryEntry>.of(entries);
+  sorted.sort((a, b) => switch (sort) {
+    LibrarySort.recentlyAdded => () {
+      final cmp = b.addedAt.compareTo(a.addedAt);
+      return cmp != 0 ? cmp : compareTitle(a, b);
+    }(),
+    LibrarySort.title => compareTitle(a, b),
+    LibrarySort.progress => () {
+      final aRatio = progressByManga[a.mangaId] ?? -1.0;
+      final bRatio = progressByManga[b.mangaId] ?? -1.0;
+      final cmp = bRatio.compareTo(aRatio);
+      return cmp != 0 ? cmp : compareTitle(a, b);
+    }(),
+    LibrarySort.recentlyRead => () {
+      final aRead = a.lastReadAt;
+      final bRead = b.lastReadAt;
+      if (aRead != null && bRead != null) {
+        final cmp = bRead.compareTo(aRead);
+        return cmp != 0 ? cmp : compareTitle(a, b);
+      }
+      if (aRead != null) return -1;
+      if (bRead != null) return 1;
+      final cmp = b.addedAt.compareTo(a.addedAt);
+      return cmp != 0 ? cmp : compareTitle(a, b);
+    }(),
+  });
+  return sorted;
+}
 
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -150,7 +193,7 @@ class _AllLibraryTab extends ConsumerStatefulWidget {
 
 class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
   String? _selectedStatus; // null = all
-  _LibrarySort _sort = _LibrarySort.recent;
+  LibrarySort _sort = LibrarySort.recentlyAdded;
   String _search = '';
 
   String _statusLabel(String value) {
@@ -303,26 +346,35 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              PopupMenuButton<_LibrarySort>(
+              PopupMenuButton<LibrarySort>(
                 tooltip: 'Ordenar',
+                initialValue: _sort,
                 color: AppColors.surface,
                 icon: const Icon(
                   Icons.sort_rounded,
                   color: AppColors.textSecondary,
                 ),
                 onSelected: (value) => setState(() => _sort = value),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: _LibrarySort.recent,
-                    child: Text('Reciente'),
+                itemBuilder: (_) => [
+                  CheckedPopupMenuItem(
+                    value: LibrarySort.recentlyAdded,
+                    checked: _sort == LibrarySort.recentlyAdded,
+                    child: const Text('Recién agregado'),
                   ),
-                  PopupMenuItem(
-                    value: _LibrarySort.title,
-                    child: Text('Título'),
+                  CheckedPopupMenuItem(
+                    value: LibrarySort.title,
+                    checked: _sort == LibrarySort.title,
+                    child: const Text('Título (A–Z)'),
                   ),
-                  PopupMenuItem(
-                    value: _LibrarySort.unread,
-                    child: Text('No leídos'),
+                  CheckedPopupMenuItem(
+                    value: LibrarySort.progress,
+                    checked: _sort == LibrarySort.progress,
+                    child: const Text('Progreso de lectura'),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: LibrarySort.recentlyRead,
+                    checked: _sort == LibrarySort.recentlyRead,
+                    child: const Text('Leído recientemente'),
                   ),
                 ],
               ),
@@ -364,15 +416,46 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
                 return true;
               }).toList();
 
-              filtered.sort((a, b) => switch (_sort) {
-                _LibrarySort.recent =>
-                  (b.lastReadAt ?? b.addedAt).compareTo(a.lastReadAt ?? a.addedAt),
-                _LibrarySort.title =>
-                  (titles[a.mangaId] ?? a.mangaId).compareTo(titles[b.mangaId] ?? b.mangaId),
-                _LibrarySort.unread => b.unreadCount.compareTo(a.unreadCount),
-              });
+              final progressByManga = <String, double>{};
+              if (_sort == LibrarySort.progress) {
+                final settings =
+                    ref.watch(appSettingsProvider).value ??
+                    const AppSettingsState();
+                final completedMap =
+                    ref.watch(completedChaptersByMangaProvider).value ??
+                    const <String, Set<String>>{};
+                final languagesKey = settings.chapterLanguages.join(',');
+                final ratingsKey = settings.contentRatings.join(',');
+                for (final entry in filtered) {
+                  final chapters = ref
+                      .watch(
+                        mangaAllChaptersProvider((
+                          mangaId: entry.mangaId,
+                          languagesKey: languagesKey,
+                          ratingsKey: ratingsKey,
+                          includeUnavailable: true,
+                        )),
+                      )
+                      .value;
+                  if (chapters == null) continue;
+                  final progress = calculateMangaReadingProgress(
+                    completedMap[entry.mangaId] ?? const <String>{},
+                    chapters,
+                  );
+                  if (progress != null) {
+                    progressByManga[entry.mangaId] = progress.ratio;
+                  }
+                }
+              }
 
-              if (filtered.isEmpty) {
+              final sorted = sortLibraryEntries(
+                filtered,
+                sort: _sort,
+                titles: titles,
+                progressByManga: progressByManga,
+              );
+
+              if (sorted.isEmpty) {
                 return VinetaEmptyState(
                   icon: Icons.collections_bookmark_outlined,
                   title: widget.l10n.libraryEmptyTitle,
@@ -382,10 +465,10 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
 
               return ListView.separated(
                 padding: const EdgeInsets.all(AppSpacing.lg),
-                itemCount: filtered.length,
+                itemCount: sorted.length,
                 separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
                 itemBuilder: (context, index) {
-                  final entry = filtered[index];
+                  final entry = sorted[index];
                   final title = titles[entry.mangaId] ?? entry.mangaId;
                   return VinetaSurfaceCard(
                     padding: EdgeInsets.zero,

@@ -139,5 +139,10 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - Updated `_LibraryEntryProgressSubtitle` to show an accent offline badge (`offline_pin_rounded` + `N cap. descargado(s)`) only for manga with completed offline chapters; saved-only entries show no badge.
 - **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/library_progress_test.dart` → **2/2 passed** (no APK built).
 
+### 10. Collection Sorting Improvements — Implemented (Verified)
+- Replaced `_LibrarySort` with `LibrarySort` (`recentlyAdded`, `title`, `progress`, `recentlyRead`) and pure `sortLibraryEntries` helper in `lib/features/library/library_screen.dart`.
+- Updated `PopupMenuButton` with `CheckedPopupMenuItem` options (`Recién agregado`, `Título (A–Z)`, `Progreso de lectura`, `Leído recientemente`), default `recentlyAdded`, case-insensitive title sorting, unknown progress/unread timestamps ordered last, and reuse of existing `appSettingsProvider`, `completedChaptersByMangaProvider`, and `mangaAllChaptersProvider` (search, status filters, and offline indicators preserved).
+- **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/library_progress_test.dart` → **4/4 passed** (no APK built).
+
 ## Next Step
-- Collection offline-download distinction is committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.
+- Collection sorting improvements are committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.

@@ -211,6 +211,230 @@ void main() {
       expect(find.text('2 cap. descargados'), findsOneWidget);
     },
   );
+
+  test('sortLibraryEntries supports all 4 sorting options', () {
+    final t = DateTime.utc(2026, 12, 28);
+    final entries = [
+      LibraryEntry(
+        mangaId: 'a',
+        status: 'reading',
+        isFavorite: false,
+        addedAt: t.subtract(const Duration(days: 3)),
+        lastReadAt: t.subtract(const Duration(hours: 2)),
+        lastChapterId: 'c1',
+        unreadCount: 0,
+      ),
+      LibraryEntry(
+        mangaId: 'b',
+        status: 'plan_to_read',
+        isFavorite: false,
+        addedAt: t,
+        lastReadAt: null,
+        lastChapterId: null,
+        unreadCount: 0,
+      ),
+      LibraryEntry(
+        mangaId: 'c',
+        status: 'reading',
+        isFavorite: false,
+        addedAt: t.subtract(const Duration(days: 1)),
+        lastReadAt: t.subtract(const Duration(hours: 1)),
+        lastChapterId: 'c2',
+        unreadCount: 0,
+      ),
+    ];
+    const titles = {'a': 'zeta', 'b': 'Beta', 'c': 'alpha'};
+    const progress = {'a': 0.25, 'c': 0.75};
+
+    expect(
+      sortLibraryEntries(
+        entries,
+        sort: LibrarySort.recentlyAdded,
+        titles: titles,
+        progressByManga: progress,
+      ).map((e) => e.mangaId).toList(),
+      ['b', 'c', 'a'],
+    );
+    expect(
+      sortLibraryEntries(
+        entries,
+        sort: LibrarySort.title,
+        titles: titles,
+        progressByManga: progress,
+      ).map((e) => e.mangaId).toList(),
+      ['c', 'b', 'a'],
+    );
+    expect(
+      sortLibraryEntries(
+        entries,
+        sort: LibrarySort.progress,
+        titles: titles,
+        progressByManga: progress,
+      ).map((e) => e.mangaId).toList(),
+      ['c', 'a', 'b'],
+    );
+    expect(
+      sortLibraryEntries(
+        entries,
+        sort: LibrarySort.recentlyRead,
+        titles: titles,
+        progressByManga: progress,
+      ).map((e) => e.mangaId).toList(),
+      ['c', 'a', 'b'],
+    );
+  });
+
+  testWidgets(
+    'LibraryScreen sort menu reorders entries and preserves filters/offline',
+    (tester) async {
+      final now = DateTime.utc(2026, 12, 28);
+      final e1 = LibraryEntry(
+        mangaId: 'm1',
+        status: 'reading',
+        isFavorite: false,
+        addedAt: now.subtract(const Duration(days: 2)),
+        lastReadAt: now.subtract(const Duration(hours: 1)),
+        lastChapterId: 'ch-1',
+        unreadCount: 0,
+      );
+      final e2 = LibraryEntry(
+        mangaId: 'm2',
+        status: 'plan_to_read',
+        isFavorite: false,
+        addedAt: now,
+        lastReadAt: null,
+        lastChapterId: null,
+        unreadCount: 0,
+      );
+      final e3 = LibraryEntry(
+        mangaId: 'm3',
+        status: 'reading',
+        isFavorite: false,
+        addedAt: now.subtract(const Duration(days: 1)),
+        lastReadAt: now.subtract(const Duration(hours: 3)),
+        lastChapterId: 'ch-2',
+        unreadCount: 0,
+      );
+      final cachedChapters = [
+        CachedChapter(
+          chapterId: 'ch-1',
+          mangaId: 'm1',
+          quality: 'data',
+          status: 'completed',
+          downloadedPages: 10,
+          totalPages: 10,
+          bytesSize: 1024,
+          errorMessage: null,
+          createdAt: now,
+          completedAt: now,
+        ),
+      ];
+      final chapters = MangaChapterListResult(
+        chapters: [_chapter('ch-1', '1'), _chapter('ch-2', '2')],
+        availableChapters: [_chapter('ch-1', '1'), _chapter('ch-2', '2')],
+        rawTotal: 2,
+        unavailableCount: 0,
+      );
+      const settings = AppSettingsState();
+      ({
+        String mangaId,
+        String languagesKey,
+        String ratingsKey,
+        bool includeUnavailable,
+      }) args(String id) => (
+        mangaId: id,
+        languagesKey: settings.chapterLanguages.join(','),
+        ratingsKey: settings.contentRatings.join(','),
+        includeUnavailable: true,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            libraryEntriesProvider.overrideWith(
+              (ref) => Stream.value([e1, e2, e3]),
+            ),
+            favoritesProvider.overrideWith((ref) => Stream.value(const [])),
+            cachedChaptersProvider.overrideWith(
+              (ref) => Stream.value(cachedChapters),
+            ),
+            mangaTitleMapProvider.overrideWith(
+              (ref) => Stream.value(const {
+                'm1': 'Zeta',
+                'm2': 'Beta',
+                'm3': 'Alpha',
+              }),
+            ),
+            completedChaptersByMangaProvider.overrideWith(
+              (ref) => Stream.value(const {
+                'm1': {'ch-1', 'ch-2'},
+                'm3': {'ch-1'},
+              }),
+            ),
+            appSettingsProvider.overrideWith(_StaticSettingsController.new),
+            mangaAllChaptersProvider(args('m1'))
+                .overrideWith((ref) async => chapters),
+            mangaAllChaptersProvider(args('m2')).overrideWith(
+              (ref) async => const MangaChapterListResult(
+                chapters: [],
+                availableChapters: [],
+                rawTotal: 0,
+                unavailableCount: 0,
+              ),
+            ),
+            mangaAllChaptersProvider(args('m3'))
+                .overrideWith((ref) async => chapters),
+          ],
+          child: const MaterialApp(
+            locale: Locale.fromSubtags(languageCode: 'es', countryCode: '419'),
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: LibraryScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      List<String> order() => tester
+          .widgetList<ListTile>(find.byType(ListTile))
+          .map((t) => (t.title! as Text).data!)
+          .toList();
+
+      // Default: Recién agregado (m2, m3, m1)
+      expect(order(), ['Beta', 'Alpha', 'Zeta']);
+      expect(find.byIcon(Icons.offline_pin_rounded), findsOneWidget);
+
+      Future<void> pickSort(String label) async {
+        await tester.tap(find.byTooltip('Ordenar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await pickSort('Título (A–Z)');
+      expect(order(), ['Alpha', 'Beta', 'Zeta']);
+
+      await pickSort('Progreso de lectura');
+      expect(order(), ['Zeta', 'Alpha', 'Beta']);
+
+      await pickSort('Leído recientemente');
+      expect(order(), ['Zeta', 'Alpha', 'Beta']);
+
+      // Status filter & offline indicator preserved
+      await tester.tap(find.widgetWithText(FilterChip, 'Leyendo'));
+      await tester.pumpAndSettle();
+      expect(order(), ['Zeta', 'Alpha']);
+      expect(find.byIcon(Icons.offline_pin_rounded), findsOneWidget);
+
+      // Search preserved
+      await tester.enterText(find.byType(TextField), 'zet');
+      await tester.pumpAndSettle();
+      expect(order(), ['Zeta']);
+    },
+  );
 }
 
 class _StaticSettingsController extends AppSettingsController {
