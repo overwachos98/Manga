@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
@@ -36,7 +37,13 @@ final readerPageBytesProvider = FutureProvider.autoDispose
 final offlineChapterPagesProvider = FutureProvider.autoDispose
     .family<Map<int, String>, String>((ref, chapterId) async {
       final rows = await ref.watch(appDatabaseProvider).getCachedPages(chapterId);
-      return {for (final r in rows) r.pageIndex: r.localPath};
+      final map = <int, String>{};
+      for (final r in rows) {
+        if (await File(r.localPath).exists()) {
+          map[r.pageIndex] = r.localPath;
+        }
+      }
+      return map;
     });
 
 /// Loads chapter pages (supports explicit `forceRefresh` for expired/failed At-Home nodes).

@@ -12,6 +12,7 @@ import '../../core/providers/core_providers.dart';
 import '../../core/widgets/vineta_widgets.dart';
 import '../../data/providers/manga_provider.dart';
 import '../../l10n/app_localizations.dart';
+import '../downloads/downloads_screen.dart';
 import '../settings/settings_providers.dart';
 import 'reader_page_view.dart';
 import 'reader_providers.dart';
@@ -285,7 +286,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final offlineAsync = ref.watch(offlineChapterPagesProvider(widget.chapterId));
+    final cachedAsync = ref.watch(cachedChaptersProvider);
+    final cachedEntry = ref.watch(
+      cachedChaptersByIdProvider.select((map) => map[widget.chapterId]),
+    );
     final offlineMap = offlineAsync.value ?? const <int, String>{};
+    final offlineReady = !offlineAsync.isLoading && !cachedAsync.isLoading;
+    final hasCompleteDownload =
+        cachedEntry?.status == 'completed' &&
+        (cachedEntry?.totalPages ?? 0) > 0 &&
+        offlineMap.length >= cachedEntry!.totalPages;
     final siblingsAsync = ref.watch(
       chapterSiblingsProvider((
         mangaId: _effectiveMangaId,
@@ -294,8 +304,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     );
     final siblings = siblingsAsync.value;
 
-    final useOfflineOnly = widget.isOffline && offlineMap.isNotEmpty;
-    final pagesAsync = useOfflineOnly
+    final useOfflineOnly =
+        hasCompleteDownload || (widget.isOffline && offlineMap.isNotEmpty);
+    final pagesAsync = (!offlineReady || useOfflineOnly)
         ? null
         : ref.watch(
             readerChapterPagesProvider((
@@ -310,7 +321,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       onKeyEvent: _handleKeyEvent,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: !_prefsInitialized
+        body: !_prefsInitialized || !offlineReady
             ? const Center(
                 child: CircularProgressIndicator(color: AppColors.accent),
               )

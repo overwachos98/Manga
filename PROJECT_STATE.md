@@ -150,5 +150,11 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - Preserved sorting, search, status filters, reading progress, and offline indicators in both views.
 - **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/library_progress_test.dart` → **6/6 passed** (no APK built).
 
+### 12. Minimal Offline Chapter Downloads — Implemented (Verified)
+- Added `ChapterDownloadService` (`lib/features/downloads/chapter_download_service.dart`) reusing `CachedChapters`/`CachedPages`, `AppDatabase`, `MangaProvider.getChapterPages`, and `MangaDexHttpClient.mediaDio` (zero schema changes, zero new pub dependencies). Saves complete pages persistently under `<appSupportDir>/offline_chapters/<sha256>/.nomedia` with per-page progress, `CancelToken` cancellation with partial cleanup, retry on failure, and full delete cleanup.
+- Added native Android Wi-Fi/Ethernet check (`ACCESS_NETWORK_STATE` + `MethodChannel("app.vineta.reader/network")` in `MainActivity.kt`) enforcing existing `wifiOnlyDownloads` setting (`WifiRequiredException`).
+- Added minimal trailing download/progress/cancel/retry/delete controls in `MangaDetailScreen._ChapterTile`, wired `DownloadsScreen` to `ChapterDownloadService` with `LinearProgressIndicator` & Spanish status labels, and updated `ReaderScreen`/`offlineChapterPagesProvider` to verify local files exist and automatically open completed downloads offline without internet.
+- **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/chapter_download_test.dart test/phase4_features_test.dart test/library_progress_test.dart` → **13/13 passed** (no APK built).
+
 ## Next Step
-- Collection Grid/List view toggle is committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.
+- Minimal offline chapter downloads committed on `main` (no APK build yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.

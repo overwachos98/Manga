@@ -3,11 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/database/app_database.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/widgets/vineta_widgets.dart';
 import '../../data/providers/manga_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../catalog/catalog_providers.dart';
+import '../downloads/chapter_download_service.dart';
+import '../downloads/downloads_screen.dart';
 import '../settings/settings_providers.dart';
 
 class MangaDetailScreen extends ConsumerStatefulWidget {
@@ -280,6 +283,34 @@ class _MangaDetailScreenState extends ConsumerState<MangaDetailScreen> {
                           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                           child: _ChapterTile(
                             chapter: chapter,
+                            download: ref.watch(
+                              cachedChaptersByIdProvider.select(
+                                (map) => map[chapter.id],
+                              ),
+                            ),
+                            onDownload: () async {
+                              try {
+                                await ref
+                                    .read(chapterDownloadServiceProvider)
+                                    .downloadChapter(
+                                      chapterId: chapter.id,
+                                      mangaId: widget.mangaId,
+                                      quality: settings.imageQuality,
+                                      wifiOnly: settings.wifiOnlyDownloads,
+                                    );
+                              } on WifiRequiredException catch (err) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(err.toString())),
+                                );
+                              }
+                            },
+                            onCancel: () => ref
+                                .read(chapterDownloadServiceProvider)
+                                .cancelDownload(chapter.id),
+                            onDelete: () => ref
+                                .read(chapterDownloadServiceProvider)
+                                .deleteDownload(chapter.id),
                             onTap: () {
                               if (chapter.isUnavailable) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -341,9 +372,20 @@ class _MetaBadge extends StatelessWidget {
 }
 
 class _ChapterTile extends StatelessWidget {
-  const _ChapterTile({required this.chapter, required this.onTap});
+  const _ChapterTile({
+    required this.chapter,
+    required this.download,
+    required this.onDownload,
+    required this.onCancel,
+    required this.onDelete,
+    required this.onTap,
+  });
 
   final ChapterSummary chapter;
+  final CachedChapter? download;
+  final VoidCallback onDownload;
+  final VoidCallback onCancel;
+  final VoidCallback onDelete;
   final VoidCallback onTap;
 
   @override
@@ -353,13 +395,35 @@ class _ChapterTile extends StatelessWidget {
         chapter.title != null && chapter.title!.trim().isNotEmpty
         ? ' · ${chapter.title!.trim()}'
         : '';
-    final statusSuffix = chapter.isUnavailable ? ' · No disponible' : '';
+    final dl = download;
+    final canDownload = !chapter.isUnavailable && !chapter.isExternal;
+    final statusSuffix = chapter.isUnavailable
+        ? ' · No disponible'
+        : dl == null
+        ? ''
+        : dl.status == 'downloading'
+        ? ' · Descargando ${dl.downloadedPages}/${dl.totalPages}'
+        : dl.status == 'completed'
+        ? ' · Descargado'
+        : dl.status == 'failed'
+        ? ' · Error al descargar'
+        : '';
+    final subtitleColor = chapter.isUnavailable || dl?.status == 'failed'
+        ? AppColors.warning
+        : dl?.status == 'completed'
+        ? AppColors.accent
+        : AppColors.textSecondary;
+
+    final progress = dl != null && dl.totalPages > 0
+        ? (dl.downloadedPages / dl.totalPages).clamp(0.0, 1.0)
+        : null;
+
     return Opacity(
       opacity: chapter.isUnavailable ? 0.55 : 1.0,
       child: VinetaSurfaceCard(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
+          vertical: AppSpacing.sm,
         ),
         onTap: onTap,
         child: Row(
@@ -379,26 +443,91 @@ class _ChapterTile extends StatelessWidget {
                     '${chapter.language} · ${chapter.scanlationGroup ?? 'Sin grupo'}$statusSuffix',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: chapter.isUnavailable
-                          ? AppColors.warning
-                          : AppColors.textSecondary,
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: subtitleColor),
                   ),
                 ],
               ),
             ),
-            Icon(
-              chapter.isUnavailable
-                  ? Icons.block_rounded
-                  : chapter.isExternal
-                  ? Icons.open_in_new_rounded
-                  : Icons.chevron_right_rounded,
-              color: chapter.isUnavailable
-                  ? AppColors.warning
-                  : AppColors.textSecondary,
-              size: 20,
-            ),
+            if (!canDownload)
+              Icon(
+                chapter.isUnavailable
+                    ? Icons.block_rounded
+                    : Icons.open_in_new_rounded,
+                color: chapter.isUnavailable
+                    ? AppColors.warning
+                    : AppColors.textSecondary,
+                size: 20,
+              )
+            else if (dl?.status == 'downloading') ...[
+              SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 2,
+                  color: AppColors.accent,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cancelar descarga',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+                onPressed: onCancel,
+              ),
+            ] else if (dl?.status == 'completed') ...[
+              const Icon(
+                Icons.offline_pin_rounded,
+                color: AppColors.accent,
+                size: 18,
+              ),
+              IconButton(
+                tooltip: 'Eliminar descarga',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+                onPressed: onDelete,
+              ),
+            ] else if (dl?.status == 'failed') ...[
+              IconButton(
+                tooltip: 'Reintentar descarga',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                  color: AppColors.warning,
+                  size: 20,
+                ),
+                onPressed: onDownload,
+              ),
+              IconButton(
+                tooltip: 'Eliminar descarga',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+                onPressed: onDelete,
+              ),
+            ] else
+              IconButton(
+                tooltip: 'Descargar capítulo',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.download_outlined,
+                  color: AppColors.textSecondary,
+                  size: 20,
+                ),
+                onPressed: onDownload,
+              ),
           ],
         ),
       ),
