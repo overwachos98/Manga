@@ -1,16 +1,148 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/storage/image_cache_service.dart';
 import '../../core/widgets/vineta_widgets.dart';
 import '../../l10n/app_localizations.dart';
+import 'settings_providers.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  Future<void> _pickOption<T>(
+    BuildContext context, {
+    required String title,
+    required T current,
+    required List<(T, String)> options,
+    required Future<void> Function(T) onSelected,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Text(
+                title,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+            ),
+            const Divider(),
+            for (final (value, label) in options)
+              ListTile(
+                leading: Icon(
+                  current == value
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_off_rounded,
+                  color: current == value
+                      ? AppColors.accent
+                      : AppColors.textSecondary,
+                ),
+                title: Text(label),
+                onTap: () async {
+                  await onSelected(value);
+                  if (sheetContext.mounted) Navigator.pop(sheetContext);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickMulti(
+    BuildContext context, {
+    required String title,
+    required List<String> current,
+    required List<(String, String)> options,
+    required Future<void> Function(List<String>) onSave,
+  }) async {
+    final selected = current.toSet();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          title: Text(title),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (value, label) in options)
+                CheckboxListTile(
+                  value: selected.contains(value),
+                  activeColor: AppColors.accent,
+                  title: Text(label),
+                  onChanged: (checked) => setDialogState(() {
+                    if (checked == true) {
+                      selected.add(value);
+                    } else if (selected.length > 1) {
+                      selected.remove(value);
+                    }
+                  }),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                await onSave(selected.toList(growable: false));
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              },
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmClearCache(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Limpiar caché temporal'),
+        content: const Text(
+          'Se borrarán las imágenes temporales de lectura. Los capítulos descargados no se afectarán.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Limpiar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(imageCacheServiceProvider).clearCache();
+      ref.invalidate(tempCacheSizeBytesProvider);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final settings =
+        ref.watch(appSettingsProvider).value ?? const AppSettingsState();
+    final controller = ref.read(appSettingsProvider.notifier);
+    final cacheBytesAsync = ref.watch(tempCacheSizeBytesProvider);
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
@@ -24,19 +156,77 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.view_day_outlined),
                   title: Text(l10n.settingsDefaultMode),
-                  subtitle: Text(l10n.readerModeVertical),
+                  subtitle: Text(
+                    settings.isVertical
+                        ? l10n.readerModeVertical
+                        : l10n.readerModePaginated,
+                  ),
+                  onTap: () => _pickOption<String>(
+                    context,
+                    title: l10n.settingsDefaultMode,
+                    current: settings.defaultReaderMode,
+                    options: [
+                      ('vertical', l10n.readerModeVertical),
+                      ('paginated', l10n.readerModePaginated),
+                    ],
+                    onSelected: controller.setReaderMode,
+                  ),
                 ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.format_textdirection_r_to_l_rounded),
                   title: Text(l10n.settingsDefaultDirection),
-                  subtitle: Text(l10n.readerDirectionRtl),
+                  subtitle: Text(
+                    settings.isRtl
+                        ? l10n.readerDirectionRtl
+                        : l10n.readerDirectionLtr,
+                  ),
+                  onTap: () => _pickOption<String>(
+                    context,
+                    title: l10n.settingsDefaultDirection,
+                    current: settings.defaultDirection,
+                    options: [
+                      ('rtl', l10n.readerDirectionRtl),
+                      ('ltr', l10n.readerDirectionLtr),
+                    ],
+                    onSelected: controller.setDirection,
+                  ),
                 ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.high_quality_outlined),
                   title: Text(l10n.settingsImageQuality),
-                  subtitle: Text(l10n.settingsQualityData),
+                  subtitle: Text(
+                    settings.isDataSaver
+                        ? l10n.settingsQualityDataSaver
+                        : l10n.settingsQualityData,
+                  ),
+                  onTap: () => _pickOption<String>(
+                    context,
+                    title: l10n.settingsImageQuality,
+                    current: settings.imageQuality,
+                    options: [
+                      ('data', l10n.settingsQualityData),
+                      ('data-saver', l10n.settingsQualityDataSaver),
+                    ],
+                    onSelected: controller.setImageQuality,
+                  ),
+                ),
+                const Divider(),
+                SwitchListTile(
+                  secondary: const Icon(Icons.screen_lock_portrait_outlined),
+                  title: const Text('Mantener pantalla encendida'),
+                  activeThumbColor: AppColors.accent,
+                  value: settings.keepScreenAwake,
+                  onChanged: controller.setKeepScreenAwake,
+                ),
+                const Divider(),
+                SwitchListTile(
+                  secondary: const Icon(Icons.volume_up_outlined),
+                  title: const Text('Pasar página con volumen'),
+                  activeThumbColor: AppColors.accent,
+                  value: settings.volumeKeysPaging,
+                  onChanged: controller.setVolumeKeysPaging,
                 ),
               ],
             ),
@@ -50,13 +240,35 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.translate_rounded),
                   title: Text(l10n.settingsChapterLanguages),
-                  subtitle: const Text('es-la'),
+                  subtitle: Text(settings.chapterLanguages.join(', ')),
+                  onTap: () => _pickMulti(
+                    context,
+                    title: l10n.settingsChapterLanguages,
+                    current: settings.chapterLanguages,
+                    options: const [
+                      ('es-la', 'Español (Latinoamérica)'),
+                      ('es', 'Español (España)'),
+                      ('en', 'English'),
+                    ],
+                    onSave: controller.setChapterLanguages,
+                  ),
                 ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.shield_outlined),
                   title: Text(l10n.settingsContentRatings),
-                  subtitle: const Text('safe, suggestive'),
+                  subtitle: Text(settings.contentRatings.join(', ')),
+                  onTap: () => _pickMulti(
+                    context,
+                    title: l10n.settingsContentRatings,
+                    current: settings.contentRatings,
+                    options: const [
+                      ('safe', 'Safe'),
+                      ('suggestive', 'Suggestive'),
+                      ('erotica', 'Erotica'),
+                    ],
+                    onSave: controller.setContentRatings,
+                  ),
                 ),
               ],
             ),
@@ -74,16 +286,47 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => context.push('/downloads'),
                 ),
                 const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.wifi_rounded),
+                SwitchListTile(
+                  secondary: const Icon(Icons.wifi_rounded),
                   title: Text(l10n.settingsWifiOnly),
-                  trailing: Switch(value: true, onChanged: (_) {}),
+                  activeThumbColor: AppColors.accent,
+                  value: settings.wifiOnlyDownloads,
+                  onChanged: controller.setWifiOnlyDownloads,
                 ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.storage_rounded),
                   title: Text(l10n.settingsCacheLimit),
-                  subtitle: const Text('500 MB'),
+                  subtitle: Text(
+                    settings.tempCacheLimitMb >= 1024
+                        ? '${(settings.tempCacheLimitMb / 1024).toStringAsFixed(0)} GB'
+                        : '${settings.tempCacheLimitMb} MB',
+                  ),
+                  onTap: () => _pickOption<int>(
+                    context,
+                    title: l10n.settingsCacheLimit,
+                    current: settings.tempCacheLimitMb,
+                    options: const [
+                      (250, '250 MB'),
+                      (500, '500 MB'),
+                      (1024, '1 GB'),
+                      (2048, '2 GB'),
+                    ],
+                    onSelected: controller.setTempCacheLimitMb,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.cleaning_services_outlined),
+                  title: Text(l10n.settingsClearCache),
+                  subtitle: Text(
+                    cacheBytesAsync.when(
+                      data: formatStorageBytes,
+                      loading: () => 'Calculando...',
+                      error: (_, _) => 'No disponible',
+                    ),
+                  ),
+                  onTap: () => _confirmClearCache(context, ref),
                 ),
               ],
             ),

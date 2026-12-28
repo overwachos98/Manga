@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vineta/app/app.dart';
 import 'package:vineta/core/constants/app_constants.dart';
 import 'package:vineta/features/favorites/favorites_view.dart';
+import 'package:vineta/features/history/history_screen.dart';
 import 'package:vineta/features/library/library_screen.dart';
+import 'package:vineta/features/settings/settings_providers.dart';
 
 void main() {
   testWidgets('VinetaApp renders es-419 shell with dark theme tokens', (
@@ -15,6 +17,12 @@ void main() {
         overrides: [
           libraryEntriesProvider.overrideWith((ref) => Stream.value(const [])),
           favoritesProvider.overrideWith((ref) => Stream.value(const [])),
+          historyProvider.overrideWith((ref) => Stream.value(const [])),
+          mangaTitleMapProvider.overrideWith(
+            (ref) => Stream.value(const <String, String>{}),
+          ),
+          tempCacheSizeBytesProvider.overrideWith((ref) async => 0),
+          appSettingsProvider.overrideWith(_StaticSettingsController.new),
         ],
         child: const VinetaApp(),
       ),
@@ -47,4 +55,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Atribución y derechos de autor'), findsOneWidget);
   });
+}
+
+class _StaticSettingsController extends AppSettingsController {
+  @override
+  Future<AppSettingsState> build() async => const AppSettingsState();
 }
