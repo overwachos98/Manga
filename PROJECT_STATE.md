@@ -53,5 +53,40 @@
 - [~] Offline cache (`Caché sin conexión`) — LRU temp cache + reader fallback + delete done; download queue next
 - [x] Settings (`Ajustes`) & About/Attribution
 
+## Review Findings & Plan (No Code Modified Yet)
+
+### 1. Missing Spanish Chapters — Verified Root Causes
+Empirical checks against live `api.mangadex.org` + code review confirmed **both** MangaDex data availability and implementation gaps (not a single cause):
+1. **Unavailable/removed chapters on MangaDex (`isUnavailable: true`) — major external cause:**
+   - *Solo Leveling* (`32d76d19-...`): `total=0` available in `es-la` and `es-la+es`, vs `total=618` with `includeUnavailable=1` (`100/100` sampled are `isUnavailable`).
+   - *Sono Bisque Doll* (`aa6c76f7-...`): `1` available in `es-la`, `3` in `es-la+es`, vs `total=237` with `includeUnavailable=1` (`97/100` sampled are `isUnavailable`).
+   - `getMangaFeed` omits `includeUnavailable`, so MangaDex hides removed chapters by default (while popular catalog results still list those titles).
+2. **Default language filter (`es-la` only):** `ApiConstants.defaultChapterLanguages = ['es-la']` excludes Castilian `es` chapters that often fill gaps (e.g., *Sono Bisque Doll* goes from `1` → `3` available chapters with `es-la+es`).
+3. **Pagination truncation bug in Details (our code):** `mangaFeedProvider` defaults to `limit=100` and `MangaDetailScreen` hardcodes `offset=0` with no paging. Verified on *Kage no Jitsuryokusha* (`77bee52c-...`): `total=170` available `es-la` chapters, but Details only returns `100` (`35`–`79.2`), silently hiding chapters `1`–`34`.
+4. **Ordering & duplicate-group gaps (our code):**
+   - `getMangaFeed` sorts `order[chapter]` before `order[volume]` and omits explicit `contentRating[]`.
+   - `chapterSiblingsProvider` fetches `limit=500` without deduplicating multi-group uploads for the same chapter number (Next/Prev can land on a duplicate copy of the same chapter) and truncates feeds `> 500`.
+5. **Minor mapper gaps:** `MangaDexMapper.mapChapter` defaults missing `translatedLanguage` to `'es-la'` and does not expose `isUnavailable`.
+
+**Planned Fix (minimal, preserves existing features):**
+1. Paginate `MangaDetailScreen` chapter loading (loop/load-more with `limit=100–500` up to `total`, respecting `10,000` cap) and surface `total` count.
+2. Add optional **Include `es` fallback** hint/toggle when `es-la` has few/no results (keep `es-la` default or allow easy `es-la + es`).
+3. Map `isUnavailable` on `ChapterSummary` and show a clear non-blocking note when a title has removed chapters (`includeUnavailable=1` check or info banner), never attempting to bypass removals.
+4. Pass `contentRating[]` explicitly to `getMangaFeed`, fix chapter sorting/grouping by numeric chapter + preferred language/group, and update `chapterSiblingsProvider` to step between distinct chapter numbers.
+
+### 2. Multiple Sources — Architecture Review & Plan
+Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `MangaSource`) in `lib/data/providers/manga_provider.dart`. It is already mostly decoupled, with 4 concrete leaks to clean up before adding new sources:
+1. **Hardcoded provider wiring:** `core_providers.dart` hardcodes `MangaDexProvider(client)` with no registry or `activeSourceId` setting.
+2. **Domain model leak:** `MangaSummary.coverUrl()` and `RecentChapterUpdate.coverUrl()` hardcode `ApiConstants.mangaDexUploadsUrl`.
+3. **Database keying:** `MangaCache` already has a `source` column (default `'mangadex'`), but `LibraryEntries`, `ChaptersCache`, `ReadingProgress`, `ReadingHistory`, `MangaReaderPrefs`, and `CachedChapters` key only on raw `mangaId`/`chapterId` (collision risk across sources).
+4. **MangaDex-specific media pipeline:** `ImageCacheService` unconditionally calls `reportAtHomeResult(...)`, and `MangaDexHttpClient` owns MangaDex base URL/rate limits.
+
+**Planned Multi-Source Design (minimal & backwards-compatible):**
+1. **Source registry & capabilities:** Introduce `SourceDescriptor` (`id`, `name`, `supportsFilters`, `supportsRatings`, `baseUrl`, `isNsfwCapable`) and `SourceRegistry` (`Map<String, MangaProvider>`) in `lib/data/providers/`. Keep `MangaDexProvider` as default `'mangadex'`.
+2. **Settings selector:** Add `SettingsKeys.activeSourceId` (default `'mangadex'`) to `AppSettingsState`/`AppSettingsController` and a **Fuente de catálogo** picker in `SettingsScreen` (Content section). Watching `activeSourceId` in `mangaProvider` switches Home/Explore automatically and invalidates catalog queries.
+3. **Decouple cover URLs & media reporting:** Store provider-resolved `coverUrl` strings on `MangaSummary`/`RecentChapterUpdate` (keeping existing `coverUrl()` helper backwards-compatible for MangaDex). Guard MangaDex@Home reporting strictly to MangaDex At-Home URLs.
+4. **Safe cross-source IDs:** Keep existing MangaDex rows intact (zero breaking migration); namespace non-MangaDex IDs as `<sourceId>:<nativeId>` (or add `source` column in a later Drift v2 migration) and route `getMangaDetails`/`getMangaFeed`/`getChapterPages` by each item's `source` so Library/History/Progress continue opening mixed-source titles seamlessly.
+5. **Adding compliant sources later:** Implement `MangaProvider` per source (e.g., official/open APIs like ComicK-style legal catalogs, Webtoon/MangaPlus official external-link catalogs, or local CBZ/folder archives) with source-specific `Dio` client + rate limiter; never scrape DMCA'd or copyrighted sites.
+
 ## Next Step
-- **Phase 5 remaining:** offline download queue (if approved). Home, Explore, and Manga Details live bindings are complete.
+- **Awaiting user approval** before implementing either improvement or Phase 5 offline download queue.
