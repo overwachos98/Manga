@@ -115,12 +115,14 @@ final exploreResultsProvider =
 /// Manga details, statistics, and chapter list providers.
 final mangaDetailsProvider = FutureProvider.autoDispose
     .family<MangaSummary, String>((ref, mangaId) {
-      return ref.watch(mangaProvider).getMangaDetails(mangaId);
+      return ref.watch(mangaProviderForIdProvider(mangaId)).getMangaDetails(mangaId);
     });
 
 final mangaStatisticsProvider = FutureProvider.autoDispose
     .family<MangaStatistics, String>((ref, mangaId) {
-      return ref.watch(mangaProvider).getMangaStatistics(mangaId);
+      return ref
+          .watch(mangaProviderForIdProvider(mangaId))
+          .getMangaStatistics(mangaId);
     });
 
 typedef ChapterFeedArgs = ({
@@ -133,7 +135,7 @@ typedef ChapterFeedArgs = ({
 final mangaFeedProvider = FutureProvider.autoDispose
     .family<PagedResult<ChapterSummary>, ChapterFeedArgs>((ref, args) {
       return ref
-          .watch(mangaProvider)
+          .watch(mangaProviderForIdProvider(args.mangaId))
           .getMangaFeed(
             args.mangaId,
             languages: args.languages,
@@ -161,7 +163,7 @@ final mangaAllChaptersProvider = FutureProvider.autoDispose
           .where((s) => s.isNotEmpty)
           .toList(growable: false);
       return fetchAllMangaChapters(
-        ref.watch(mangaProvider),
+        ref.watch(mangaProviderForIdProvider(args.mangaId)),
         args.mangaId,
         languages: languages,
         contentRatings: ratings,
@@ -170,8 +172,10 @@ final mangaAllChaptersProvider = FutureProvider.autoDispose
       );
     });
 
-/// Resolves MangaDex@Home page URLs with TTL caching.
+/// Resolves chapter page URLs with TTL caching via the owning source provider.
 final chapterPagesProvider = FutureProvider.autoDispose
     .family<ChapterPages, String>((ref, chapterId) {
-      return ref.watch(mangaProvider).getChapterPages(chapterId);
+      return ref
+          .watch(mangaProviderForIdProvider(chapterId))
+          .getChapterPages(chapterId);
     });

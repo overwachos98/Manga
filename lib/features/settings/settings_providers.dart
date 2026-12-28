@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/storage/image_cache_service.dart';
+import '../../data/providers/source_registry.dart';
 
 /// Immutable snapshot of all persisted MVP settings stored in Drift `app_settings`.
 class AppSettingsState {
@@ -16,6 +17,7 @@ class AppSettingsState {
     this.volumeKeysPaging = false,
     this.chapterLanguages = ApiConstants.defaultChapterLanguages,
     this.contentRatings = ApiConstants.defaultContentRatings,
+    this.activeSourceId = SourceRegistry.defaultSourceId,
     this.wifiOnlyDownloads = true,
     this.tempCacheLimitMb = 500,
   });
@@ -27,6 +29,7 @@ class AppSettingsState {
   final bool volumeKeysPaging;
   final List<String> chapterLanguages;
   final List<String> contentRatings;
+  final String activeSourceId;
   final bool wifiOnlyDownloads;
   final int tempCacheLimitMb;
 
@@ -42,6 +45,7 @@ class AppSettingsState {
     bool? volumeKeysPaging,
     List<String>? chapterLanguages,
     List<String>? contentRatings,
+    String? activeSourceId,
     bool? wifiOnlyDownloads,
     int? tempCacheLimitMb,
   }) {
@@ -53,6 +57,7 @@ class AppSettingsState {
       volumeKeysPaging: volumeKeysPaging ?? this.volumeKeysPaging,
       chapterLanguages: chapterLanguages ?? this.chapterLanguages,
       contentRatings: contentRatings ?? this.contentRatings,
+      activeSourceId: activeSourceId ?? this.activeSourceId,
       wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
       tempCacheLimitMb: tempCacheLimitMb ?? this.tempCacheLimitMb,
     );
@@ -96,6 +101,9 @@ class AppSettingsState {
       contentRatings:
           decodeStringList(SettingsKeys.contentRatings) ??
           ApiConstants.defaultContentRatings,
+      activeSourceId:
+          decode<String>(SettingsKeys.activeSourceId) ??
+          SourceRegistry.defaultSourceId,
       wifiOnlyDownloads: decode<bool>(SettingsKeys.wifiOnlyDownloads) ?? true,
       tempCacheLimitMb: decode<int>(SettingsKeys.tempCacheLimitMb) ?? 500,
     );
@@ -141,6 +149,16 @@ class AppSettingsController extends AsyncNotifier<AppSettingsState> {
       SettingsKeys.contentRatings,
       normalized,
       (s) => s.copyWith(contentRatings: normalized),
+    );
+  }
+
+  Future<void> setActiveSourceId(String sourceId) {
+    final normalized =
+        sourceId.trim().isEmpty ? SourceRegistry.defaultSourceId : sourceId.trim();
+    return _save(
+      SettingsKeys.activeSourceId,
+      normalized,
+      (s) => s.copyWith(activeSourceId: normalized),
     );
   }
 

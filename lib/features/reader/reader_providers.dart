@@ -18,10 +18,13 @@ typedef ReaderPageImageArgs = ({
 final readerPageBytesProvider = FutureProvider.autoDispose
     .family<Uint8List, ReaderPageImageArgs>((ref, args) async {
       final cache = ref.watch(imageCacheServiceProvider);
+      final isMangaDexActive =
+          ref.watch(activeSourceIdProvider) == 'mangadex';
       final bytes = await cache.getImageBytes(
         args.url,
         offlineLocalPath: args.offlineLocalPath,
         forceNetwork: args.forceNetwork,
+        reportAtHome: isMangaDexActive,
       );
       return Uint8List.fromList(bytes);
     });
@@ -40,7 +43,7 @@ final readerChapterPagesProvider = FutureProvider.autoDispose
       args,
     ) {
       return ref
-          .watch(mangaProvider)
+          .watch(mangaProviderForIdProvider(args.chapterId))
           .getChapterPages(args.chapterId, forceRefresh: args.forceRefresh);
     });
 
@@ -56,7 +59,7 @@ final chapterSiblingsProvider = FutureProvider.autoDispose
       final settings = await ref.watch(appSettingsProvider.future);
       try {
         final result = await fetchAllMangaChapters(
-          ref.watch(mangaProvider),
+          ref.watch(mangaProviderForIdProvider(args.mangaId)),
           args.mangaId,
           languages: settings.chapterLanguages,
           contentRatings: settings.contentRatings,

@@ -62,6 +62,7 @@ class ImageCacheService {
     String url, {
     String? offlineLocalPath,
     bool forceNetwork = false,
+    bool reportAtHome = true,
   }) async {
     if (offlineLocalPath != null && offlineLocalPath.isNotEmpty) {
       final offlineFile = File(offlineLocalPath);
@@ -93,15 +94,17 @@ class ImageCacheService {
       final xCache = response.headers.value('X-Cache') ?? '';
       final isCacheHit = xCache.toUpperCase().startsWith('HIT');
 
-      unawaited(
-        _httpClient.reportAtHomeResult(
-          url: url,
-          success: bytes.isNotEmpty,
-          cached: isCacheHit,
-          bytes: bytes.length,
-          durationMs: stopwatch.elapsedMilliseconds,
-        ),
-      );
+      if (reportAtHome) {
+        unawaited(
+          _httpClient.reportAtHomeResult(
+            url: url,
+            success: bytes.isNotEmpty,
+            cached: isCacheHit,
+            bytes: bytes.length,
+            durationMs: stopwatch.elapsedMilliseconds,
+          ),
+        );
+      }
 
       if (bytes.isEmpty) {
         throw const HttpException('Empty image response.');
@@ -114,15 +117,17 @@ class ImageCacheService {
       stopwatch.stop();
       final data = err.response?.data;
       final byteCount = data is List<int> ? data.length : 0;
-      unawaited(
-        _httpClient.reportAtHomeResult(
-          url: url,
-          success: false,
-          cached: false,
-          bytes: byteCount,
-          durationMs: stopwatch.elapsedMilliseconds,
-        ),
-      );
+      if (reportAtHome) {
+        unawaited(
+          _httpClient.reportAtHomeResult(
+            url: url,
+            success: false,
+            cached: false,
+            bytes: byteCount,
+            durationMs: stopwatch.elapsedMilliseconds,
+          ),
+        );
+      }
       rethrow;
     }
   }

@@ -111,6 +111,7 @@ class MangaSummary {
     required this.title,
     this.altTitles = const [],
     this.coverFileName,
+    this.coverImageUrl,
     this.status = 'unknown',
     this.contentRating = 'safe',
     this.demographic,
@@ -127,6 +128,7 @@ class MangaSummary {
   final String title;
   final List<String> altTitles;
   final String? coverFileName;
+  final String? coverImageUrl;
   final String status;
   final String contentRating;
   final String? demographic;
@@ -138,8 +140,10 @@ class MangaSummary {
   final DateTime? updatedAt;
 
   String? coverUrl({int size = 256}) {
+    final resolved = coverImageUrl;
+    if (resolved != null && resolved.isNotEmpty) return resolved;
     final file = coverFileName;
-    if (file == null || file.isEmpty) return null;
+    if (source != 'mangadex' || file == null || file.isEmpty) return null;
     final suffix = size <= 256 ? '.256.jpg' : (size <= 512 ? '.512.jpg' : '');
     return '${ApiConstants.mangaDexUploadsUrl}/covers/$id/$file$suffix';
   }
@@ -180,17 +184,23 @@ class ChapterSummary {
 class RecentChapterUpdate {
   const RecentChapterUpdate({
     required this.chapter,
+    this.source = 'mangadex',
     this.mangaTitle,
     this.coverFileName,
+    this.coverImageUrl,
   });
 
   final ChapterSummary chapter;
+  final String source;
   final String? mangaTitle;
   final String? coverFileName;
+  final String? coverImageUrl;
 
   String? coverUrl({int size = 256}) {
+    final resolved = coverImageUrl;
+    if (resolved != null && resolved.isNotEmpty) return resolved;
     final file = coverFileName;
-    if (file == null || file.isEmpty) return null;
+    if (source != 'mangadex' || file == null || file.isEmpty) return null;
     final suffix = size <= 256 ? '.256.jpg' : (size <= 512 ? '.512.jpg' : '');
     return '${ApiConstants.mangaDexUploadsUrl}/covers/${chapter.mangaId}/$file$suffix';
   }

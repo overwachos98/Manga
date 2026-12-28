@@ -83,12 +83,13 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 3. **Database keying:** `MangaCache` already has a `source` column (default `'mangadex'`), but `LibraryEntries`, `ChaptersCache`, `ReadingProgress`, `ReadingHistory`, `MangaReaderPrefs`, and `CachedChapters` key only on raw `mangaId`/`chapterId` (collision risk across sources).
 4. **MangaDex-specific media pipeline:** `ImageCacheService` unconditionally calls `reportAtHomeResult(...)`, and `MangaDexHttpClient` owns MangaDex base URL/rate limits.
 
-**Planned Multi-Source Design (minimal & backwards-compatible):**
-1. **Source registry & capabilities:** Introduce `SourceDescriptor` (`id`, `name`, `supportsFilters`, `supportsRatings`, `baseUrl`, `isNsfwCapable`) and `SourceRegistry` (`Map<String, MangaProvider>`) in `lib/data/providers/`. Keep `MangaDexProvider` as default `'mangadex'`.
-2. **Settings selector:** Add `SettingsKeys.activeSourceId` (default `'mangadex'`) to `AppSettingsState`/`AppSettingsController` and a **Fuente de catálogo** picker in `SettingsScreen` (Content section). Watching `activeSourceId` in `mangaProvider` switches Home/Explore automatically and invalidates catalog queries.
-3. **Decouple cover URLs & media reporting:** Store provider-resolved `coverUrl` strings on `MangaSummary`/`RecentChapterUpdate` (keeping existing `coverUrl()` helper backwards-compatible for MangaDex). Guard MangaDex@Home reporting strictly to MangaDex At-Home URLs.
-4. **Safe cross-source IDs:** Keep existing MangaDex rows intact (zero breaking migration); namespace non-MangaDex IDs as `<sourceId>:<nativeId>` (or add `source` column in a later Drift v2 migration) and route `getMangaDetails`/`getMangaFeed`/`getChapterPages` by each item's `source` so Library/History/Progress continue opening mixed-source titles seamlessly.
-5. **Adding compliant sources later:** Implement `MangaProvider` per source (e.g., official/open APIs like ComicK-style legal catalogs, Webtoon/MangaPlus official external-link catalogs, or local CBZ/folder archives) with source-specific `Dio` client + rate limiter; never scrape DMCA'd or copyrighted sites.
+**Implemented (verified):**
+1. Added `SourceDescriptor`, `RegisteredSource`, and `SourceRegistry` in `lib/data/providers/source_registry.dart` with MangaDex registered as default `'mangadex'` (no unapproved third-party providers added).
+2. Added `SettingsKeys.activeSourceId` (`'content.active_source_id'`, default `'mangadex'`) in `AppSettingsState`/`AppSettingsController` and **Fuente de catálogo** picker in `SettingsScreen`.
+3. Wired `sourceRegistryProvider`, `activeSourceIdProvider`, dynamic `mangaProvider`, and `mangaProviderForIdProvider` in `core_providers.dart`; routed details, stats, feeds, siblings, and reader pages by owning source ID.
+4. Decoupled `MangaSummary.coverUrl()` and `RecentChapterUpdate.coverUrl()` via optional `coverImageUrl` and guarded MangaDex@Home reporting via `reportAtHome` flag on `ImageCacheService.getImageBytes`.
+5. Backwards-compatible ID namespacing (`namespacedId` / `parseNamespacedId`): existing MangaDex IDs remain unprefixed so Library, Favorites, History, Progress, and Cache stay intact.
+6. Verification: `flutter analyze` → **No issues found!**; `flutter test` → **22/22 passed** (added `test/source_registry_test.dart`).
 
 ## Next Step
-- MangaDex chapter fixes complete. **Awaiting user approval** before multi-source refactor or Phase 5 offline download queue.
+- Chapter fixes and multi-source registry complete. **Awaiting user approval** before adding approved providers or Phase 5 offline download queue.

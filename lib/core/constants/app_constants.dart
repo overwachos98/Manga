@@ -60,6 +60,7 @@ abstract final class SettingsKeys {
   static const String volumeKeysPaging = 'reader.volume_keys_paging';
   static const String chapterLanguages = 'content.chapter_languages';
   static const String contentRatings = 'content.ratings';
+  static const String activeSourceId = 'content.active_source_id';
   static const String wifiOnlyDownloads = 'storage.wifi_only';
   static const String tempCacheLimitMb = 'storage.temp_cache_limit_mb';
 }

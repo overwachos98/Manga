@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/providers/core_providers.dart';
 import '../../core/storage/image_cache_service.dart';
 import '../../core/widgets/vineta_widgets.dart';
 import '../../l10n/app_localizations.dart';
@@ -142,6 +143,8 @@ class SettingsScreen extends ConsumerWidget {
         ref.watch(appSettingsProvider).value ?? const AppSettingsState();
     final controller = ref.read(appSettingsProvider.notifier);
     final cacheBytesAsync = ref.watch(tempCacheSizeBytesProvider);
+    final registry = ref.watch(sourceRegistryProvider);
+    final activeSource = registry.entryFor(settings.activeSourceId).descriptor;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -237,6 +240,22 @@ class SettingsScreen extends ConsumerWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
+                ListTile(
+                  leading: const Icon(Icons.public_rounded),
+                  title: const Text('Fuente de catálogo'),
+                  subtitle: Text(activeSource.name),
+                  onTap: () => _pickOption<String>(
+                    context,
+                    title: 'Fuente de catálogo',
+                    current: activeSource.id,
+                    options: [
+                      for (final desc in registry.descriptors)
+                        (desc.id, desc.name),
+                    ],
+                    onSelected: controller.setActiveSourceId,
+                  ),
+                ),
+                const Divider(),
                 ListTile(
                   leading: const Icon(Icons.translate_rounded),
                   title: Text(l10n.settingsChapterLanguages),
