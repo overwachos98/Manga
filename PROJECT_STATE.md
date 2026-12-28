@@ -104,5 +104,15 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - **Minimal shared updates:** Added optional `ChapterPages.directUrls` (MangaDex path unchanged), optional `headers` on `ImageCacheService.getImageBytes`, and host-scoped `Referer: https://manhwaweb.com/` on `VinetaCoverImage` and `readerPageBytesProvider` (disabling MangaDex@Home reporting for ManhwaWeb images).
 - **Verification:** `flutter analyze` → **No issues found!**; `flutter test` → **29/29 passed** (added `test/manhwaweb_provider_test.dart`).
 
+### 5. Release APK Build (`50244c6`) — Built; Asset Upload Blocked
+- **Source commit:** `50244c6` (`main`, zero application source files modified)
+- **Build command:** `flutter build apk --release` (succeeded in `206.1s` using a temporary, removed out-of-repo Gradle init script routing Maven Central to `https://maven-central.storage-download.googleapis.com/maven2/` after `repo.maven.apache.org` returned HTTP 429)
+- **Artifact:** `/home/antigravity/overwachos98/Manga/build/app/outputs/flutter-apk/app-release.apk`
+- **Size:** `62,607,585` bytes (`62.6 MB` / `59.7 MiB`)
+- **Version:** `1.0.0+1` (debug signing placeholder in `android/app/build.gradle.kts`)
+- **SHA-256:** `75b08ed63fa5329eee6336526d9fae9963d5ffcdd1878ea7626c4485ccbc3da4`
+- **Draft GitHub Release:** Created as draft (`id: 500261083`, `tag: v1.0.0-50244c6`, `https://github.com/overwachos98/Manga/releases/tag/untagged-a0a291f5a499f6a38b0b`; repo visibility is `PUBLIC`).
+- **Upload blocker:** Uploading `app-release.apk` to `uploads.github.com` failed with `HTTP 401: Bad credentials` (while `api.github.com` and `git push` succeeded), and `attach_project_resource` has an 8 MB limit (`8,388,608` bytes).
+
 ## Next Step
-- ManhwaWeb source added alongside unchanged MangaDex default. **Awaiting user approval** before Phase 5 offline download queue or further sources.
+- Release APK (`50244c6`) is built locally inside the VM and draft release `v1.0.0-50244c6` is ready. Upload `app-release.apk` manually (or build via GitHub Actions / after reconnecting GitHub upload permissions) before Phase 5.
