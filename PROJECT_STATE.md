@@ -91,5 +91,12 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 5. Backwards-compatible ID namespacing (`namespacedId` / `parseNamespacedId`): existing MangaDex IDs remain unprefixed so Library, Favorites, History, Progress, and Cache stay intact.
 6. Verification: `flutter analyze` → **No issues found!**; `flutter test` → **22/22 passed** (added `test/source_registry_test.dart`).
 
+### 3. ZonaTMO.org Evaluation — Blocked (Not Implemented)
+- **Target:** Official domain `https://zonatmo.org/` only (`zonatmo.net` / `zonatmo.to` excluded).
+- **Access blocker:** `GET https://zonatmo.org/` and `/sitemap.xml` return **HTTP 403** (`server: cloudflare`, `error code: 1005` — ASN/IP blocked). No bypass attempted.
+- **Usage restrictions / permissions:** `robots.txt` serves Cloudflare Managed Content (`Content-Signal: search=yes,ai-train=no,use=reference`, disallowing AI/training crawlers and agents). No official public API, Terms of Service, or redistribution permissions could be verified (`site:zonatmo.org` returned no results).
+- **Architecture note:** Viñeta uses `MangaProvider` (not `MangaSource`) + `SourceRegistry`. `ChapterPages.urlsFor` currently assumes MangaDex's `baseUrl/quality/hash/file` format and would need a small extension for direct page URLs if an accessible/permitted source is added later.
+- **Action taken:** Source **not** implemented. MangaDex and all existing features remain unchanged.
+
 ## Next Step
-- Chapter fixes and multi-source registry complete. **Awaiting user approval** before adding approved providers or Phase 5 offline download queue.
+- ZonaTMO.org blocked by Cloudflare 403 (`error code: 1005`) and unverified API/permissions; **not implemented**. Awaiting an alternative officially accessible source or Phase 5 offline download queue approval.
