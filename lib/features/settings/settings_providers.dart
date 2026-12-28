@@ -21,6 +21,7 @@ class AppSettingsState {
     this.wifiOnlyDownloads = true,
     this.tempCacheLimitMb = 500,
     this.homeViewMode = 'grid',
+    this.libraryViewMode = 'list',
   });
 
   final String defaultReaderMode; // 'vertical' | 'paginated'
@@ -34,11 +35,13 @@ class AppSettingsState {
   final bool wifiOnlyDownloads;
   final int tempCacheLimitMb;
   final String homeViewMode; // 'grid' | 'list'
+  final String libraryViewMode; // 'grid' | 'list'
 
   bool get isDataSaver => imageQuality == 'data-saver';
   bool get isVertical => defaultReaderMode != 'paginated';
   bool get isRtl => defaultDirection != 'ltr';
   bool get isHomeGrid => homeViewMode != 'list';
+  bool get isLibraryGrid => libraryViewMode == 'grid';
 
   AppSettingsState copyWith({
     String? defaultReaderMode,
@@ -52,6 +55,7 @@ class AppSettingsState {
     bool? wifiOnlyDownloads,
     int? tempCacheLimitMb,
     String? homeViewMode,
+    String? libraryViewMode,
   }) {
     return AppSettingsState(
       defaultReaderMode: defaultReaderMode ?? this.defaultReaderMode,
@@ -65,6 +69,7 @@ class AppSettingsState {
       wifiOnlyDownloads: wifiOnlyDownloads ?? this.wifiOnlyDownloads,
       tempCacheLimitMb: tempCacheLimitMb ?? this.tempCacheLimitMb,
       homeViewMode: homeViewMode ?? this.homeViewMode,
+      libraryViewMode: libraryViewMode ?? this.libraryViewMode,
     );
   }
 
@@ -114,6 +119,9 @@ class AppSettingsState {
       homeViewMode: decode<String>(SettingsKeys.homeViewMode) == 'list'
           ? 'list'
           : 'grid',
+      libraryViewMode: decode<String>(SettingsKeys.libraryViewMode) == 'grid'
+          ? 'grid'
+          : 'list',
     );
   }
 }
@@ -179,6 +187,15 @@ class AppSettingsController extends AsyncNotifier<AppSettingsState> {
       SettingsKeys.homeViewMode,
       normalized,
       (s) => s.copyWith(homeViewMode: normalized),
+    );
+  }
+
+  Future<void> setLibraryViewMode(String mode) {
+    final normalized = mode == 'grid' ? 'grid' : 'list';
+    return _save(
+      SettingsKeys.libraryViewMode,
+      normalized,
+      (s) => s.copyWith(libraryViewMode: normalized),
     );
   }
 

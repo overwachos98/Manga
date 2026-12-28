@@ -64,4 +64,5 @@ abstract final class SettingsKeys {
   static const String wifiOnlyDownloads = 'storage.wifi_only';
   static const String tempCacheLimitMb = 'storage.temp_cache_limit_mb';
   static const String homeViewMode = 'home.view_mode';
+  static const String libraryViewMode = 'library.view_mode';
 }

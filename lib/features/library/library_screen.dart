@@ -310,6 +310,9 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
     final entriesAsync = ref.watch(libraryEntriesProvider);
     final titles =
         ref.watch(mangaTitleMapProvider).value ?? const <String, String>{};
+    final isGrid =
+        (ref.watch(appSettingsProvider).value ?? const AppSettingsState())
+            .isLibraryGrid;
 
     final filters = <(String?, String)>[
       (null, widget.l10n.libraryTabAll),
@@ -346,6 +349,13 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
+              _LibraryViewModeToggle(
+                isGrid: isGrid,
+                onChanged: (mode) => ref
+                    .read(appSettingsProvider.notifier)
+                    .setLibraryViewMode(mode),
+              ),
+              const SizedBox(width: AppSpacing.xs),
               PopupMenuButton<LibrarySort>(
                 tooltip: 'Ordenar',
                 initialValue: _sort,
@@ -460,6 +470,30 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
                   icon: Icons.collections_bookmark_outlined,
                   title: widget.l10n.libraryEmptyTitle,
                   subtitle: widget.l10n.libraryEmptySubtitle,
+                );
+              }
+
+              if (isGrid) {
+                return GridView.builder(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        mainAxisSpacing: AppSpacing.md,
+                        crossAxisSpacing: AppSpacing.md,
+                        childAspectRatio: 0.56,
+                      ),
+                  itemCount: sorted.length,
+                  itemBuilder: (context, index) {
+                    final entry = sorted[index];
+                    final title = titles[entry.mangaId] ?? entry.mangaId;
+                    return _LibraryGridItem(
+                      entry: entry,
+                      fallbackTitle: title,
+                      onTap: () => context.push('/manga/${entry.mangaId}'),
+                      onLongPress: () => _showEntryActions(entry, title),
+                    );
+                  },
                 );
               }
 
@@ -642,6 +676,228 @@ class _LibraryEntryProgressSubtitle extends ConsumerWidget {
             ),
           ],
           ?offlineBadge,
+        ],
+      ),
+    );
+  }
+}
+
+class _LibraryViewModeToggle extends StatelessWidget {
+  const _LibraryViewModeToggle({required this.isGrid, required this.onChanged});
+
+  final bool isGrid;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.chipRadius),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _LibraryModeIconButton(
+            tooltip: 'Cuadrícula',
+            icon: Icons.grid_view_rounded,
+            selected: isGrid,
+            onTap: () => onChanged('grid'),
+          ),
+          _LibraryModeIconButton(
+            tooltip: 'Lista',
+            icon: Icons.view_list_rounded,
+            selected: !isGrid,
+            onTap: () => onChanged('list'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LibraryModeIconButton extends StatelessWidget {
+  const _LibraryModeIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSpacing.chipRadius - 1),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.accent.withValues(alpha: 0.16)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppSpacing.chipRadius - 1),
+          ),
+          child: Icon(
+            icon,
+            size: 18,
+            color: selected ? AppColors.accent : AppColors.textSecondary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LibraryGridItem extends ConsumerWidget {
+  const _LibraryGridItem({
+    required this.entry,
+    required this.fallbackTitle,
+    required this.onTap,
+    required this.onLongPress,
+  });
+
+  final LibraryEntry entry;
+  final String fallbackTitle;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final details = ref.watch(mangaDetailsProvider(entry.mangaId)).value;
+    final manga =
+        details ??
+        MangaSummary(
+          id: entry.mangaId,
+          source: 'mangadex',
+          title: fallbackTitle,
+        );
+    final settings =
+        ref.watch(appSettingsProvider).value ?? const AppSettingsState();
+    final completedIds =
+        ref.watch(completedChaptersByMangaProvider).value?[entry.mangaId] ??
+        const <String>{};
+    final downloadedCount =
+        ref.watch(downloadedChapterCountsByMangaProvider)[entry.mangaId] ?? 0;
+    final chapters = ref
+        .watch(
+          mangaAllChaptersProvider((
+            mangaId: entry.mangaId,
+            languagesKey: settings.chapterLanguages.join(','),
+            ratingsKey: settings.contentRatings.join(','),
+            includeUnavailable: true,
+          )),
+        )
+        .value;
+    final progress = chapters == null
+        ? null
+        : calculateMangaReadingProgress(completedIds, chapters);
+
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: Stack(
+        children: [
+          VinetaMangaCard(manga: manga, onTap: onTap),
+          if (progress != null || downloadedCount > 0)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: IgnorePointer(
+                child: AspectRatio(
+                  aspectRatio: 0.7,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                    child: Stack(
+                      children: [
+                        if (progress != null)
+                          Positioned(
+                            top: AppSpacing.xs,
+                            left: AppSpacing.xs,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.background.withValues(
+                                  alpha: 0.84,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${progress.percent}%',
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (downloadedCount > 0)
+                          Positioned(
+                            top: AppSpacing.xs,
+                            right: AppSpacing.xs,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.background.withValues(
+                                  alpha: 0.84,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.offline_pin_rounded,
+                                    size: 12,
+                                    color: AppColors.accent,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '$downloadedCount',
+                                    style: const TextStyle(
+                                      color: AppColors.accent,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (progress != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: LinearProgressIndicator(
+                              value: progress.ratio,
+                              minHeight: 3,
+                              backgroundColor: AppColors.background.withValues(
+                                alpha: 0.72,
+                              ),
+                              color: AppColors.accent,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

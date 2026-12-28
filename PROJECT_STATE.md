@@ -144,5 +144,11 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - Updated `PopupMenuButton` with `CheckedPopupMenuItem` options (`Recién agregado`, `Título (A–Z)`, `Progreso de lectura`, `Leído recientemente`), default `recentlyAdded`, case-insensitive title sorting, unknown progress/unread timestamps ordered last, and reuse of existing `appSettingsProvider`, `completedChaptersByMangaProvider`, and `mangaAllChaptersProvider` (search, status filters, and offline indicators preserved).
 - **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/library_progress_test.dart` → **4/4 passed** (no APK built).
 
+### 11. Collection Grid/List View Toggle — Implemented (Verified)
+- Added persistent `SettingsKeys.libraryViewMode` (`'library.view_mode'`, default `'list'`, independent of `homeViewMode`) in `lib/core/constants/app_constants.dart` and `AppSettingsState`/`AppSettingsController`.
+- Added `_LibraryViewModeToggle` and `_LibraryGridItem` (3-column `GridView`, `childAspectRatio: 0.56`, reusing `VinetaMangaCard` and `mangaDetailsProvider` with compact reading-progress bar/`%`, offline pin count badge, and long-press actions) in `lib/features/library/library_screen.dart`. Home untouched.
+- Preserved sorting, search, status filters, reading progress, and offline indicators in both views.
+- **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/library_progress_test.dart` → **6/6 passed** (no APK built).
+
 ## Next Step
-- Collection sorting improvements are committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.
+- Collection Grid/List view toggle is committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.
