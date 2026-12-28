@@ -273,6 +273,8 @@ class MangaDexProvider implements MangaProvider {
     int limit = 100,
     int offset = 0,
     List<String> languages = ApiConstants.defaultChapterLanguages,
+    List<String> contentRatings = ApiConstants.defaultContentRatings,
+    bool includeUnavailable = false,
     bool descending = true,
   }) async {
     final safeLimit = limit.clamp(1, 500);
@@ -289,9 +291,10 @@ class MangaDexProvider implements MangaProvider {
         'offset': safeOffset,
         if (orderedLanguages.isNotEmpty)
           'translatedLanguage[]': orderedLanguages,
+        if (contentRatings.isNotEmpty) 'contentRating[]': contentRatings,
+        'includeUnavailable': includeUnavailable ? '1' : '0',
         'includes[]': const ['scanlation_group'],
         'order[chapter]': descending ? 'desc' : 'asc',
-        'order[volume]': descending ? 'desc' : 'asc',
       },
     );
 

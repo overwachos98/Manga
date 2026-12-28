@@ -142,6 +142,34 @@ final mangaFeedProvider = FutureProvider.autoDispose
           );
     });
 
+typedef AllChaptersArgs = ({
+  String mangaId,
+  String languagesKey,
+  String ratingsKey,
+  bool includeUnavailable,
+});
+
+/// Fetches complete, deduplicated, numerically sorted chapters across all pages.
+final mangaAllChaptersProvider = FutureProvider.autoDispose
+    .family<MangaChapterListResult, AllChaptersArgs>((ref, args) {
+      final languages = args.languagesKey
+          .split(',')
+          .where((s) => s.isNotEmpty)
+          .toList(growable: false);
+      final ratings = args.ratingsKey
+          .split(',')
+          .where((s) => s.isNotEmpty)
+          .toList(growable: false);
+      return fetchAllMangaChapters(
+        ref.watch(mangaProvider),
+        args.mangaId,
+        languages: languages,
+        contentRatings: ratings,
+        includeUnavailable: args.includeUnavailable,
+        descending: true,
+      );
+    });
+
 /// Resolves MangaDex@Home page URLs with TTL caching.
 final chapterPagesProvider = FutureProvider.autoDispose
     .family<ChapterPages, String>((ref, chapterId) {

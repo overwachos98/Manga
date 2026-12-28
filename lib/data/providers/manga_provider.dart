@@ -158,6 +158,7 @@ class ChapterSummary {
     this.externalUrl,
     this.publishAt,
     this.pagesCount = 0,
+    this.isUnavailable = false,
   });
 
   final String id;
@@ -171,6 +172,7 @@ class ChapterSummary {
   final String? externalUrl;
   final DateTime? publishAt;
   final int pagesCount;
+  final bool isUnavailable;
 
   bool get isExternal => externalUrl != null && externalUrl!.isNotEmpty;
 }
@@ -301,6 +303,8 @@ abstract interface class MangaProvider {
     int limit = 100,
     int offset = 0,
     List<String> languages,
+    List<String> contentRatings,
+    bool includeUnavailable = false,
     bool descending = true,
   });
 
@@ -308,4 +312,215 @@ abstract interface class MangaProvider {
     String chapterId, {
     bool forceRefresh = false,
   });
+}
+
+/// Complete, deduplicated chapter feed result with unavailable count tracking.
+class MangaChapterListResult {
+  const MangaChapterListResult({
+    required this.chapters,
+    required this.availableChapters,
+    required this.rawTotal,
+    required this.unavailableCount,
+    this.rawChapters = const [],
+    this.wasCapped = false,
+  });
+
+  final List<ChapterSummary> chapters;
+  final List<ChapterSummary> availableChapters;
+  final List<ChapterSummary> rawChapters;
+  final int rawTotal;
+  final int unavailableCount;
+  final bool wasCapped;
+}
+
+/// Resolves adjacent distinct available chapters, including when [currentChapterId]
+/// belongs to a non-winning duplicate scanlation group.
+({ChapterSummary? previous, ChapterSummary? next}) resolveChapterSiblings(
+  MangaChapterListResult result,
+  String currentChapterId,
+) {
+  final list = result.availableChapters;
+  var idx = list.indexWhere((c) => c.id == currentChapterId);
+  if (idx == -1) {
+    ChapterSummary? current;
+    for (final c in result.rawChapters) {
+      if (c.id == currentChapterId) {
+        current = c;
+        break;
+      }
+    }
+    final numVal = parseChapterNumber(current?.chapterNumber);
+    if (numVal != null) {
+      idx = list.indexWhere((c) => parseChapterNumber(c.chapterNumber) == numVal);
+    }
+  }
+  if (idx == -1) return (previous: null, next: null);
+  return (
+    previous: idx > 0 ? list[idx - 1] : null,
+    next: idx + 1 < list.length ? list[idx + 1] : null,
+  );
+}
+
+/// Parses numeric chapter strings (e.g. `"12"`, `"12.5"`, `"001"`) for sorting.
+double? parseChapterNumber(String? raw) {
+  if (raw == null) return null;
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return null;
+  return double.tryParse(trimmed);
+}
+
+/// Deduplicates multi-group uploads for the same chapter number and sorts numerically.
+///
+/// Priority when picking the winner for a chapter number:
+/// available > non-external > preferred language (`es-la → es → en`) > has pages > newest.
+List<ChapterSummary> deduplicateAndSortChapters(
+  Iterable<ChapterSummary> rawChapters, {
+  List<String> preferredLanguages = ApiConstants.metadataLanguageFallback,
+  bool descending = true,
+}) {
+  final langRank = <String, int>{
+    for (var i = 0; i < preferredLanguages.length; i++) preferredLanguages[i]: i,
+  };
+
+  int rankLanguage(String lang) => langRank[lang] ?? preferredLanguages.length;
+
+  bool isBetter(ChapterSummary candidate, ChapterSummary current) {
+    if (candidate.isUnavailable != current.isUnavailable) {
+      return !candidate.isUnavailable;
+    }
+    if (candidate.isExternal != current.isExternal) {
+      return !candidate.isExternal;
+    }
+    final candLang = rankLanguage(candidate.language);
+    final currLang = rankLanguage(current.language);
+    if (candLang != currLang) {
+      return candLang < currLang;
+    }
+    final candHasPages = candidate.pagesCount > 0;
+    final currHasPages = current.pagesCount > 0;
+    if (candHasPages != currHasPages) {
+      return candHasPages;
+    }
+    final candDate = candidate.publishAt;
+    final currDate = current.publishAt;
+    if (candDate != null && currDate != null && candDate != currDate) {
+      return candDate.isAfter(currDate);
+    }
+    if (candDate != null && currDate == null) return true;
+    return false;
+  }
+
+  final byKey = <String, ChapterSummary>{};
+  for (final chapter in rawChapters) {
+    final parsed = parseChapterNumber(chapter.chapterNumber);
+    final normalizedRaw = chapter.chapterNumber?.trim();
+    final key = parsed != null
+        ? 'n:$parsed'
+        : (normalizedRaw != null && normalizedRaw.isNotEmpty)
+        ? 's:${normalizedRaw.toLowerCase()}'
+        : 'id:${chapter.id}';
+    final existing = byKey[key];
+    if (existing == null || isBetter(chapter, existing)) {
+      byKey[key] = chapter;
+    }
+  }
+
+  final sorted = byKey.values.toList(growable: false);
+  sorted.sort((a, b) {
+    final na = parseChapterNumber(a.chapterNumber);
+    final nb = parseChapterNumber(b.chapterNumber);
+    int cmp;
+    if (na != null && nb != null) {
+      cmp = na.compareTo(nb);
+    } else if (na != null) {
+      cmp = -1;
+    } else if (nb != null) {
+      cmp = 1;
+    } else {
+      cmp = (a.chapterNumber ?? '').compareTo(b.chapterNumber ?? '');
+    }
+    if (cmp == 0) {
+      final da = a.publishAt;
+      final db = b.publishAt;
+      if (da != null && db != null) {
+        cmp = da.compareTo(db);
+      } else {
+        cmp = a.id.compareTo(b.id);
+      }
+    }
+    return descending ? -cmp : cmp;
+  });
+
+  return sorted;
+}
+
+/// Fetches every chapter page from [provider] up to `total` (or API 10,000 cap),
+/// deduplicates scanlation groups, and sorts numerically.
+Future<MangaChapterListResult> fetchAllMangaChapters(
+  MangaProvider provider,
+  String mangaId, {
+  List<String> languages = ApiConstants.defaultChapterLanguages,
+  List<String> contentRatings = ApiConstants.defaultContentRatings,
+  bool includeUnavailable = true,
+  bool descending = true,
+  int pageSize = 500,
+}) async {
+  final safePageSize = pageSize.clamp(1, 500);
+  final raw = <ChapterSummary>[];
+  var offset = 0;
+  var total = 0;
+  var wasCapped = false;
+
+  while (true) {
+    final remainingCap = ApiConstants.maxOffsetPlusLimit - offset;
+    if (remainingCap <= 0) {
+      wasCapped = total > raw.length;
+      break;
+    }
+    final batchLimit = safePageSize > remainingCap ? remainingCap : safePageSize;
+    final page = await provider.getMangaFeed(
+      mangaId,
+      limit: batchLimit,
+      offset: offset,
+      languages: languages,
+      contentRatings: contentRatings,
+      includeUnavailable: includeUnavailable,
+      descending: descending,
+    );
+    total = page.total;
+    if (page.items.isEmpty) break;
+    raw.addAll(page.items);
+    offset += page.items.length;
+    if (offset >= total) break;
+    if (offset >= ApiConstants.maxOffsetPlusLimit) {
+      wasCapped = total > raw.length;
+      break;
+    }
+  }
+
+  final preferred = <String>[
+    ...ApiConstants.metadataLanguageFallback.where(languages.contains),
+    ...languages.where((l) => !ApiConstants.metadataLanguageFallback.contains(l)),
+  ];
+
+  final deduplicated = deduplicateAndSortChapters(
+    raw,
+    preferredLanguages:
+        preferred.isEmpty ? ApiConstants.metadataLanguageFallback : preferred,
+    descending: descending,
+  );
+  final available = deduplicated
+      .where((c) => !c.isUnavailable)
+      .toList(growable: false);
+  final unavailableCount =
+      deduplicated.where((c) => c.isUnavailable).length;
+
+  return MangaChapterListResult(
+    chapters: deduplicated,
+    availableChapters: available,
+    rawChapters: List<ChapterSummary>.unmodifiable(raw),
+    rawTotal: total,
+    unavailableCount: unavailableCount,
+    wasCapped: wasCapped,
+  );
 }

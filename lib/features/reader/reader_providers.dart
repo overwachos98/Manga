@@ -55,21 +55,15 @@ final chapterSiblingsProvider = FutureProvider.autoDispose
       if (args.mangaId.isEmpty) return (previous: null, next: null);
       final settings = await ref.watch(appSettingsProvider.future);
       try {
-        final feed = await ref
-            .watch(mangaProvider)
-            .getMangaFeed(
-              args.mangaId,
-              limit: 500,
-              languages: settings.chapterLanguages,
-              descending: false,
-            );
-        final list = feed.items;
-        final idx = list.indexWhere((c) => c.id == args.chapterId);
-        if (idx == -1) return (previous: null, next: null);
-        return (
-          previous: idx > 0 ? list[idx - 1] : null,
-          next: idx + 1 < list.length ? list[idx + 1] : null,
+        final result = await fetchAllMangaChapters(
+          ref.watch(mangaProvider),
+          args.mangaId,
+          languages: settings.chapterLanguages,
+          contentRatings: settings.contentRatings,
+          includeUnavailable: false,
+          descending: false,
         );
+        return resolveChapterSiblings(result, args.chapterId);
       } on Object {
         return (previous: null, next: null);
       }

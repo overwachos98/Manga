@@ -102,7 +102,7 @@ class MangaDexMapper {
     return ChapterSummary(
       id: raw['id'] as String? ?? '',
       mangaId: resolvedMangaId ?? '',
-      language: attributes['translatedLanguage'] as String? ?? 'es-la',
+      language: attributes['translatedLanguage'] as String? ?? 'unknown',
       volume: attributes['volume'] as String?,
       chapterNumber: attributes['chapter'] as String?,
       title: attributes['title'] as String?,
@@ -111,6 +111,7 @@ class MangaDexMapper {
       externalUrl: attributes['externalUrl'] as String?,
       publishAt: publishRaw == null ? null : DateTime.tryParse(publishRaw),
       pagesCount: (attributes['pages'] as num?)?.toInt() ?? 0,
+      isUnavailable: attributes['isUnavailable'] == true,
     );
   }
 

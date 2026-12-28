@@ -68,11 +68,13 @@ Empirical checks against live `api.mangadex.org` + code review confirmed **both*
    - `chapterSiblingsProvider` fetches `limit=500` without deduplicating multi-group uploads for the same chapter number (Next/Prev can land on a duplicate copy of the same chapter) and truncates feeds `> 500`.
 5. **Minor mapper gaps:** `MangaDexMapper.mapChapter` defaults missing `translatedLanguage` to `'es-la'` and does not expose `isUnavailable`.
 
-**Planned Fix (minimal, preserves existing features):**
-1. Paginate `MangaDetailScreen` chapter loading (loop/load-more with `limit=100–500` up to `total`, respecting `10,000` cap) and surface `total` count.
-2. Add optional **Include `es` fallback** hint/toggle when `es-la` has few/no results (keep `es-la` default or allow easy `es-la + es`).
-3. Map `isUnavailable` on `ChapterSummary` and show a clear non-blocking note when a title has removed chapters (`includeUnavailable=1` check or info banner), never attempting to bypass removals.
-4. Pass `contentRating[]` explicitly to `getMangaFeed`, fix chapter sorting/grouping by numeric chapter + preferred language/group, and update `chapterSiblingsProvider` to step between distinct chapter numbers.
+**Implemented (verified):**
+1. Full pagination via `fetchAllMangaChapters` + `mangaAllChaptersProvider` (up to `total` / 10,000 cap, zero silent truncation) with chapter count in Details.
+2. `es-la` + `es` support & priority, plus one-tap **"Incluir es"** prompt in `MangaDetailScreen` when `es-la` is active without `es`.
+3. `deduplicateAndSortChapters` (available > non-external > `es-la → es → en` > has pages > newest; numeric sorting) + ascending/descending toggle.
+4. `resolveChapterSiblings` wired into `chapterSiblingsProvider` (follows deduplicated numeric list, even from non-winning duplicate IDs, skipping unavailable chapters).
+5. `ChapterSummary.isUnavailable` mapped in `MangaDexMapper` (with `'unknown'` language fallback) + `contentRating[]` / `includeUnavailable` passed in `getMangaFeed` + Details banner/toggle to view or hide unavailable chapters.
+6. Verification: `flutter analyze` → **No issues found!**; `flutter test` → **19/19 passed** (added `test/chapter_fixes_test.dart`).
 
 ### 2. Multiple Sources — Architecture Review & Plan
 Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `MangaSource`) in `lib/data/providers/manga_provider.dart`. It is already mostly decoupled, with 4 concrete leaks to clean up before adding new sources:
@@ -89,4 +91,4 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 5. **Adding compliant sources later:** Implement `MangaProvider` per source (e.g., official/open APIs like ComicK-style legal catalogs, Webtoon/MangaPlus official external-link catalogs, or local CBZ/folder archives) with source-specific `Dio` client + rate limiter; never scrape DMCA'd or copyrighted sites.
 
 ## Next Step
-- **Awaiting user approval** before implementing either improvement or Phase 5 offline download queue.
+- MangaDex chapter fixes complete. **Awaiting user approval** before multi-source refactor or Phase 5 offline download queue.
