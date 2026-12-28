@@ -10,7 +10,7 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
-  String get appTitle => 'Viñeta';
+  String get appTitle => 'YOMIKA';
 
   @override
   String get navHome => 'Inicio';
@@ -19,7 +19,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navExplore => 'Explorar';
 
   @override
-  String get navLibrary => 'Biblioteca';
+  String get navLibrary => 'Colección';
 
   @override
   String get navSettings => 'Ajustes';
@@ -99,10 +99,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get readerPlaceholder =>
-      'Abre un capítulo desde Detalles o Biblioteca.';
+      'Abre un capítulo desde Detalles o Colección.';
 
   @override
-  String get libraryTitle => 'Biblioteca';
+  String get libraryTitle => 'Colección';
 
   @override
   String get libraryTabAll => 'Todo';
@@ -126,7 +126,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get libraryStatusDropped => 'Abandonado';
 
   @override
-  String get libraryEmptyTitle => 'Tu biblioteca está vacía';
+  String get libraryEmptyTitle => 'Tu colección está vacía';
 
   @override
   String get libraryEmptySubtitle =>
@@ -211,32 +211,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsSectionAbout => 'Información';
 
   @override
-  String get settingsAboutTitle => 'Acerca de Viñeta';
+  String get settingsAboutTitle => 'Acerca de YOMIKA';
 
   @override
   String get settingsAboutSubtitle =>
       'Atribución de MangaDex, licencias y privacidad';
 
   @override
-  String get aboutTitle => 'Acerca de Viñeta';
+  String get aboutTitle => 'Acerca de YOMIKA';
 
   @override
   String get aboutDescription =>
-      'Viñeta es un lector de manga minimalista sin cuentas, sin anuncios y sin backend propio.';
+      'YOMIKA es un lector de manga minimalista sin cuentas, sin anuncios y sin backend propio.';
 
   @override
   String get aboutAttributionTitle => 'Atribución y derechos de autor';
 
   @override
   String get aboutAttributionBody =>
-      'Los metadatos y capítulos provienen de la API pública de MangaDex y sus grupos de traducción. Viñeta respeta los enlaces externos y no redistribuye archivos fuera del almacenamiento privado de la app.';
+      'Los metadatos y capítulos provienen de la API pública de MangaDex y sus grupos de traducción. YOMIKA respeta los enlaces externos y no redistribuye archivos fuera del almacenamiento privado de la app.';
 
   @override
   String get aboutPrivacyTitle => 'Privacidad';
 
   @override
   String get aboutPrivacyBody =>
-      'Todos tus datos (biblioteca, favoritos, historial, progreso y ajustes) se guardan únicamente en tu dispositivo.';
+      'Todos tus datos (colección, favoritos, historial, progreso y ajustes) se guardan únicamente en tu dispositivo.';
 
   @override
   String get commonRetry => 'Reintentar';
@@ -270,7 +270,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   AppLocalizationsEs419() : super('es_419');
 
   @override
-  String get appTitle => 'Viñeta';
+  String get appTitle => 'YOMIKA';
 
   @override
   String get navHome => 'Inicio';
@@ -279,7 +279,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get navExplore => 'Explorar';
 
   @override
-  String get navLibrary => 'Biblioteca';
+  String get navLibrary => 'Colección';
 
   @override
   String get navSettings => 'Ajustes';
@@ -359,10 +359,10 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
 
   @override
   String get readerPlaceholder =>
-      'Abre un capítulo desde Detalles o Biblioteca.';
+      'Abre un capítulo desde Detalles o Colección.';
 
   @override
-  String get libraryTitle => 'Biblioteca';
+  String get libraryTitle => 'Colección';
 
   @override
   String get libraryTabAll => 'Todo';
@@ -386,7 +386,7 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get libraryStatusDropped => 'Abandonado';
 
   @override
-  String get libraryEmptyTitle => 'Tu biblioteca está vacía';
+  String get libraryEmptyTitle => 'Tu colección está vacía';
 
   @override
   String get libraryEmptySubtitle =>
@@ -471,32 +471,32 @@ class AppLocalizationsEs419 extends AppLocalizationsEs {
   String get settingsSectionAbout => 'Información';
 
   @override
-  String get settingsAboutTitle => 'Acerca de Viñeta';
+  String get settingsAboutTitle => 'Acerca de YOMIKA';
 
   @override
   String get settingsAboutSubtitle =>
       'Atribución de MangaDex, licencias y privacidad';
 
   @override
-  String get aboutTitle => 'Acerca de Viñeta';
+  String get aboutTitle => 'Acerca de YOMIKA';
 
   @override
   String get aboutDescription =>
-      'Viñeta es un lector de manga minimalista sin cuentas, sin anuncios y sin backend propio.';
+      'YOMIKA es un lector de manga minimalista sin cuentas, sin anuncios y sin backend propio.';
 
   @override
   String get aboutAttributionTitle => 'Atribución y derechos de autor';
 
   @override
   String get aboutAttributionBody =>
-      'Los metadatos y capítulos provienen de la API pública de MangaDex y sus grupos de traducción. Viñeta respeta los enlaces externos y no redistribuye archivos fuera del almacenamiento privado de la app.';
+      'Los metadatos y capítulos provienen de la API pública de MangaDex y sus grupos de traducción. YOMIKA respeta los enlaces externos y no redistribuye archivos fuera del almacenamiento privado de la app.';
 
   @override
   String get aboutPrivacyTitle => 'Privacidad';
 
   @override
   String get aboutPrivacyBody =>
-      'Todos tus datos (biblioteca, favoritos, historial, progreso y ajustes) se guardan únicamente en tu dispositivo.';
+      'Todos tus datos (colección, favoritos, historial, progreso y ajustes) se guardan únicamente en tu dispositivo.';
 
   @override
   String get commonRetry => 'Reintentar';

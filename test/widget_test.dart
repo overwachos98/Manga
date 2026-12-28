@@ -49,10 +49,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Viñeta'), findsOneWidget);
+    expect(find.text('YOMIKA'), findsOneWidget);
     expect(find.text('Inicio'), findsOneWidget);
     expect(find.text('Explorar'), findsAtLeastNWidgets(1));
-    expect(find.text('Biblioteca'), findsOneWidget);
+    expect(find.text('Colección'), findsOneWidget);
     expect(find.text('Ajustes'), findsOneWidget);
     expect(
       find.text('El catálogo de MangaDex se conectará en la Fase 3.'),
@@ -78,17 +78,17 @@ void main() {
     expect(find.text('Manga de Prueba'), findsOneWidget);
     expect(find.text('Base Fase 2'), findsNothing);
 
-    // Navigate to Biblioteca -> Favoritos tab
-    await tester.tap(find.text('Biblioteca'));
+    // Navigate to Colección -> Favoritos tab
+    await tester.tap(find.text('Colección'));
     await tester.pumpAndSettle();
     expect(find.text('Favoritos'), findsOneWidget);
-    expect(find.text('Tu biblioteca está vacía'), findsOneWidget);
+    expect(find.text('Tu colección está vacía'), findsOneWidget);
 
-    // Navigate to Ajustes -> Acerca de Viñeta
+    // Navigate to Ajustes -> Acerca de YOMIKA
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Acerca de Viñeta'), 200);
-    await tester.tap(find.text('Acerca de Viñeta'));
+    await tester.scrollUntilVisible(find.text('Acerca de YOMIKA'), 200);
+    await tester.tap(find.text('Acerca de YOMIKA'));
     await tester.pumpAndSettle();
     expect(find.text('Atribución y derechos de autor'), findsOneWidget);
   });

@@ -1,6 +1,6 @@
-# Viñeta — Project State
+# YOMIKA — Project State
 
-- **Last updated:** 2026-12-27
+- **Last updated:** 2026-12-28
 - **Current phase:** Phase 4 — Reader, Library, Favorites, History, Progress & Settings
 - **Phase status:** Completed — **waiting for user approval before Phase 5**
 - **Next phase:** Phase 5 — Live Discovery UI Binding (Home, Explore, Manga Details) & Offline Download Queue
@@ -10,7 +10,7 @@
 - **GitHub remote:** `https://github.com/overwachos98/Manga.git` (`origin`, branch `main`)
 - **Repository visibility:** `PUBLIC` (`isPrivate: false`). Recommended to switch to private on GitHub if desired.
 - **Flutter SDK:** `3.50.0` (stable) | **Dart SDK:** `3.14.0`
-- **Android config:** `applicationId = "app.vineta.reader"`, `minSdk = 24`, `INTERNET` permission, `label = "Viñeta"`, `allowBackup = "false"`.
+- **Android config:** `applicationId = "app.vineta.reader"`, `minSdk = 24`, `INTERNET` permission, `label = "YOMIKA"`, `allowBackup = "false"`.
 
 ## Completed Deliverables
 ### Phase 1
@@ -114,5 +114,11 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - **Draft GitHub Release:** Created as draft (`id: 500261083`, `tag: v1.0.0-50244c6`, `https://github.com/overwachos98/Manga/releases/tag/untagged-a0a291f5a499f6a38b0b`; repo visibility is `PUBLIC`).
 - **Upload blocker:** Uploading `app-release.apk` to `uploads.github.com` failed with `HTTP 401: Bad credentials` (while `api.github.com` and `git push` succeeded), and `attach_project_resource` has an 8 MB limit (`8,388,608` bytes).
 
+### 6. Branding Update (`YOMIKA` / `Colección`) — Implemented (Verified)
+- Renamed user-visible branding from `Viñeta` to `YOMIKA` (`app_es.arb`, `app_es_419.arb`, regenerated `app_localizations*.dart`, and `android:label="YOMIKA"` in `AndroidManifest.xml`).
+- Renamed `Biblioteca`/`biblioteca` to `Colección`/`colección` across navigation, Spanish localizations, and `library_screen.dart` hardcoded labels.
+- Preserved `applicationId` (`app.vineta.reader`), `vineta.sqlite`, internal Dart identifiers, and stored user data unchanged.
+- **Verification:** `flutter gen-l10n` succeeded; `flutter analyze` → **No issues found!**; `flutter test test/widget_test.dart` → **1/1 passed** (no APK built).
+
 ## Next Step
-- Release APK (`50244c6`) is built locally inside the VM and draft release `v1.0.0-50244c6` is ready. Upload `app-release.apk` manually (or build via GitHub Actions / after reconnecting GitHub upload permissions) before Phase 5.
+- Branding update (`YOMIKA` / `Colección`) is committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.

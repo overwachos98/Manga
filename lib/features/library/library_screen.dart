@@ -182,7 +182,7 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
                   color: AppColors.error,
                 ),
                 title: const Text(
-                  'Quitar de la biblioteca',
+                  'Quitar de la colección',
                   style: TextStyle(color: AppColors.error),
                 ),
                 onTap: () async {
@@ -233,7 +233,7 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
                       color: AppColors.textSecondary,
                       size: 20,
                     ),
-                    hintText: 'Filtrar en biblioteca...',
+                    hintText: 'Filtrar en colección...',
                   ),
                 ),
               ),

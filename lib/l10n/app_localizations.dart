@@ -100,7 +100,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In es, this message translates to:
-  /// **'Viñeta'**
+  /// **'YOMIKA'**
   String get appTitle;
 
   /// No description provided for @navHome.
@@ -118,7 +118,7 @@ abstract class AppLocalizations {
   /// No description provided for @navLibrary.
   ///
   /// In es, this message translates to:
-  /// **'Biblioteca'**
+  /// **'Colección'**
   String get navLibrary;
 
   /// No description provided for @navSettings.
@@ -268,13 +268,13 @@ abstract class AppLocalizations {
   /// No description provided for @readerPlaceholder.
   ///
   /// In es, this message translates to:
-  /// **'Abre un capítulo desde Detalles o Biblioteca.'**
+  /// **'Abre un capítulo desde Detalles o Colección.'**
   String get readerPlaceholder;
 
   /// No description provided for @libraryTitle.
   ///
   /// In es, this message translates to:
-  /// **'Biblioteca'**
+  /// **'Colección'**
   String get libraryTitle;
 
   /// No description provided for @libraryTabAll.
@@ -322,7 +322,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryEmptyTitle.
   ///
   /// In es, this message translates to:
-  /// **'Tu biblioteca está vacía'**
+  /// **'Tu colección está vacía'**
   String get libraryEmptyTitle;
 
   /// No description provided for @libraryEmptySubtitle.
@@ -484,7 +484,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutTitle.
   ///
   /// In es, this message translates to:
-  /// **'Acerca de Viñeta'**
+  /// **'Acerca de YOMIKA'**
   String get settingsAboutTitle;
 
   /// No description provided for @settingsAboutSubtitle.
@@ -496,13 +496,13 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTitle.
   ///
   /// In es, this message translates to:
-  /// **'Acerca de Viñeta'**
+  /// **'Acerca de YOMIKA'**
   String get aboutTitle;
 
   /// No description provided for @aboutDescription.
   ///
   /// In es, this message translates to:
-  /// **'Viñeta es un lector de manga minimalista sin cuentas, sin anuncios y sin backend propio.'**
+  /// **'YOMIKA es un lector de manga minimalista sin cuentas, sin anuncios y sin backend propio.'**
   String get aboutDescription;
 
   /// No description provided for @aboutAttributionTitle.
@@ -514,7 +514,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutAttributionBody.
   ///
   /// In es, this message translates to:
-  /// **'Los metadatos y capítulos provienen de la API pública de MangaDex y sus grupos de traducción. Viñeta respeta los enlaces externos y no redistribuye archivos fuera del almacenamiento privado de la app.'**
+  /// **'Los metadatos y capítulos provienen de la API pública de MangaDex y sus grupos de traducción. YOMIKA respeta los enlaces externos y no redistribuye archivos fuera del almacenamiento privado de la app.'**
   String get aboutAttributionBody;
 
   /// No description provided for @aboutPrivacyTitle.
@@ -526,7 +526,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutPrivacyBody.
   ///
   /// In es, this message translates to:
-  /// **'Todos tus datos (biblioteca, favoritos, historial, progreso y ajustes) se guardan únicamente en tu dispositivo.'**
+  /// **'Todos tus datos (colección, favoritos, historial, progreso y ajustes) se guardan únicamente en tu dispositivo.'**
   String get aboutPrivacyBody;
 
   /// No description provided for @commonRetry.
