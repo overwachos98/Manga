@@ -1,9 +1,9 @@
 # Viñeta — Project State
 
 - **Last updated:** 2026-12-27
-- **Current phase:** Phase 2 — Flutter Foundation, Drift Schema & Basic UI
-- **Phase status:** Completed — **waiting for user approval before Phase 3**
-- **Next phase:** Phase 3 — Discovery & Catalog (Home, Explore, Manga Details)
+- **Current phase:** Phase 3 — MangaDex API Integration
+- **Phase status:** Completed — **waiting for user approval before Phase 4**
+- **Next phase:** Phase 4 — UI Catalog Wiring (Home, Explore, Manga Details) & Reader Engine
 
 ## Environment & Repository Status
 - **Local workspace:** `/home/antigravity/overwachos98/Manga`
@@ -14,34 +14,39 @@
 
 ## Completed Deliverables
 ### Phase 1
-- [x] `PROJECT_PLAN.md`
-- [x] `TECHNICAL_DECISIONS.md`
-- [x] `PROJECT_STATE.md`
+- [x] `PROJECT_PLAN.md`, `TECHNICAL_DECISIONS.md`, `PROJECT_STATE.md`
 
 ### Phase 2
-- [x] Flutter Android scaffold (`pubspec.yaml`, minimal dependencies: `flutter_riverpod`, `go_router`, `dio`, `drift`, `sqlite3_flutter_libs`, `path_provider`, `path`, `intl`, `flutter_localizations`, `material_ui`; dev: `build_runner`, `drift_dev`).
-- [x] Localization (`l10n.yaml`, `lib/l10n/app_es_419.arb`, `app_es.arb` fallback, generated `AppLocalizations`).
-- [x] Viñeta dark theme (`lib/app/theme.dart`) using exact hex tokens (`#0E0F12`, `#17191F`, `#262933`, `#F1F2F4`, `#9BA1B0`, `#4DA89B`).
-- [x] Drift SQLite schema v1 (`lib/core/database/tables.dart`, `app_database.dart`, generated `app_database.g.dart`) — all 10 tables + indexes + typed methods.
-- [x] Dio MangaDex client (`lib/core/network/mangadex_http_client.dart`, `rate_limiter.dart`, `app_exception.dart`) — HTTPS-only, `User-Agent`, no `Via`/auth on media, sliding-window rate limits (`3 req/s` global, `35/min` at-home), `429`/`403` mapping, At-Home health report hook.
-- [x] Provider abstraction (`lib/data/providers/manga_provider.dart`) + MangaDex v5.13.1 skeleton (`lib/data/providers/mangadex/mangadex_provider.dart`).
-- [x] GoRouter shell & all MVP routes (`lib/app/router.dart`) + minimalist dark screens for all 12 planned features.
-- [x] Verification: `flutter analyze` → **No issues found!** (`lib/l10n/app_localizations*.dart` excluded from generated deprecation infos); `flutter test` → **4/4 passed**.
+- [x] Flutter Android scaffold, `es-419` l10n (`app_es_419.arb` + `app_es.arb` fallback), Viñeta dark theme, Drift SQLite schema v1 (10 tables + indexes), GoRouter shell, Riverpod core providers, and minimalist dark UI scaffolds for all 12 features.
 
-## Planned Feature Checklist (12/12 preserved in architecture & UI shell)
-- [~] Home (`Inicio`) — shell/UI ready; Phase 3 API wiring pending
-- [~] Explore (`Explorar`) — shell/UI ready; Phase 3 search/filters pending
-- [~] Manga details (`Detalles`) — route/UI scaffold + attribution; Phase 3 pending
-- [~] Vertical reader (`Lector vertical`) — route + toggle scaffold; Phase 4 pending
-- [~] Paginated reader (`Lector paginado`) — route + toggle scaffold; Phase 4 pending
-- [~] Reading direction (`RTL / LTR`) — route + toggle scaffold; Phase 4 pending
-- [~] Library (`Biblioteca`) — Drift-wired tabs & status chips; full polish Phase 5
-- [~] Favorites (`Favoritos`) — Drift-wired `FavoritesView`; full polish Phase 5
-- [~] History (`Historial`) — Drift-wired `HistoryScreen`; full polish Phase 5
-- [~] Reading progress (`Progreso`) — Drift table & save/watch APIs ready; Phase 4 UI
-- [~] Offline cache (`Caché sin conexión`) — Drift tables & `DownloadsScreen` wired; Phase 6 queue
-- [~] Settings (`Ajustes`) & About/Attribution — UI & Drift settings table ready; Phase 5 persistence
+### Phase 3
+- [x] Extended domain models & `MangaProvider` (`lib/data/providers/manga_provider.dart`): `MangaTag`, `MangaStatistics`, `MangaSort`, `MangaQuery`, `RecentChapterUpdate`, `MangaSummary` (with `altTitles`, `demographic`, `lastChapter`, `updatedAt`, cover URLs), `ChapterPages` (`isExpired`, `urlsFor`), guarded `PagedResult.hasMore`.
+- [x] Bounded TTL memory cache (`lib/data/providers/mangadex/mangadex_cache.dart`).
+- [x] Pure JSON → domain mapper (`lib/data/providers/mangadex/mangadex_mapper.dart`) with Spanish prioritization (`es-la → es → en → first available`).
+- [x] Complete `MangaDexProvider` (`lib/data/providers/mangadex/mangadex_provider.dart`):
+  - Search & multi-facet filters (tags include/exclude, status, demographic, year, content rating, sort, languages) + `offset + limit <= 10,000` clamp.
+  - Feeds: popular (`followedCount`), recently updated (`latestUploadedChapter`), newly added (`createdAt`), recent chapters (`GET /chapter` with manga & scanlation group expansion).
+  - Manga details (`GET /manga/{id}`), tags (`GET /manga/tag`, 7-day TTL), statistics (`GET /statistics/manga/{id}`, 15-min TTL).
+  - Chapter lists (`GET /manga/{id}/feed` asc/desc, language prioritization, scanlation group attribution, `externalUrl`).
+  - Image URL resolution (`GET /at-home/server/{id}`, opaque `baseUrl`, `data`/`data-saver`, 12-min TTL cache, `forceRefresh`, `reportImageResult` hook).
+  - Compliance: bounded `429` retry honoring `X-RateLimit-Retry-After`; immediate stop on `403`; media headers strip `Authorization`/`Via` and keep `User-Agent`.
+- [x] Riverpod catalog providers (`lib/features/catalog/catalog_providers.dart`).
+- [x] Mocked integration tests (`test/mangadex_integration_test.dart`).
+- [x] Verification: `flutter analyze` → **No issues found!**; `flutter test` → **12/12 passed**.
 
-## Notes & Next Step
-- Generated `sqlite3_flutter_libs 0.6.0+eol` resolved cleanly for Drift 2.36 (can be removed once verified on Android build in Phase 7).
-- **Phase 3 is NOT started.** Awaiting user approval to begin Phase 3 (Home, Explore, Manga Details with live MangaDex API).
+## Planned Feature Checklist (12/12 preserved)
+- [~] Home (`Inicio`) — API providers ready (`popular`, `recentlyUpdated`, `new`, `recentChapters`); UI binding next
+- [~] Explore (`Explorar`) — `ExploreQueryController` + filters/pagination API ready; UI binding next
+- [~] Manga details (`Detalles`) — details, stats, tags, chapter feed & attribution API ready; UI binding next
+- [~] Vertical reader (`Lector vertical`) — At-Home URL resolver ready; engine pending Phase 4
+- [~] Paginated reader (`Lector paginado`) — At-Home URL resolver ready; engine pending Phase 4
+- [~] Reading direction (`RTL / LTR`) — route/toggle scaffold ready; engine pending Phase 4
+- [~] Library (`Biblioteca`) — Drift-wired tabs & status chips; polish Phase 5
+- [~] Favorites (`Favoritos`) — Drift-wired `FavoritesView`; polish Phase 5
+- [~] History (`Historial`) — Drift-wired `HistoryScreen`; polish Phase 5
+- [~] Reading progress (`Progreso`) — Drift table & APIs ready; reader integration Phase 4
+- [~] Offline cache (`Caché sin conexión`) — Drift tables & `DownloadsScreen` wired; queue Phase 6
+- [~] Settings (`Ajustes`) & About/Attribution — UI & Drift settings table ready; persistence Phase 5
+
+## Next Step
+- **Phase 4 is NOT started.** Awaiting user approval.

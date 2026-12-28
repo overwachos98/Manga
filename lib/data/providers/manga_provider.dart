@@ -1,34 +1,147 @@
+import '../../core/constants/app_constants.dart';
+
 /// Provider-agnostic domain models for Viñeta.
+class MangaTag {
+  const MangaTag({
+    required this.id,
+    required this.name,
+    required this.group,
+  });
+
+  final String id;
+  final String name;
+  final String group;
+}
+
+class MangaStatistics {
+  const MangaStatistics({
+    required this.mangaId,
+    this.ratingAverage,
+    this.ratingBayesian,
+    this.follows = 0,
+  });
+
+  final String mangaId;
+  final double? ratingAverage;
+  final double? ratingBayesian;
+  final int follows;
+}
+
+enum MangaSort {
+  followedCount('followedCount'),
+  relevance('relevance'),
+  latestUploadedChapter('latestUploadedChapter'),
+  createdAt('createdAt'),
+  updatedAt('updatedAt'),
+  rating('rating'),
+  year('year'),
+  title('title');
+
+  const MangaSort(this.apiKey);
+  final String apiKey;
+}
+
+/// Search and filter parameters for catalog discovery (Explore/Home).
+class MangaQuery {
+  const MangaQuery({
+    this.query,
+    this.includedTags = const [],
+    this.excludedTags = const [],
+    this.statuses = const [],
+    this.demographics = const [],
+    this.contentRatings = ApiConstants.defaultContentRatings,
+    this.languages = ApiConstants.defaultChapterLanguages,
+    this.year,
+    this.sort = MangaSort.followedCount,
+    this.descending = true,
+    this.limit = ApiConstants.defaultPageLimit,
+    this.offset = 0,
+  });
+
+  final String? query;
+  final List<String> includedTags;
+  final List<String> excludedTags;
+  final List<String> statuses;
+  final List<String> demographics;
+  final List<String> contentRatings;
+  final List<String> languages;
+  final int? year;
+  final MangaSort sort;
+  final bool descending;
+  final int limit;
+  final int offset;
+
+  MangaQuery copyWith({
+    String? query,
+    bool clearQuery = false,
+    List<String>? includedTags,
+    List<String>? excludedTags,
+    List<String>? statuses,
+    List<String>? demographics,
+    List<String>? contentRatings,
+    List<String>? languages,
+    int? year,
+    bool clearYear = false,
+    MangaSort? sort,
+    bool? descending,
+    int? limit,
+    int? offset,
+  }) {
+    return MangaQuery(
+      query: clearQuery ? null : (query ?? this.query),
+      includedTags: includedTags ?? this.includedTags,
+      excludedTags: excludedTags ?? this.excludedTags,
+      statuses: statuses ?? this.statuses,
+      demographics: demographics ?? this.demographics,
+      contentRatings: contentRatings ?? this.contentRatings,
+      languages: languages ?? this.languages,
+      year: clearYear ? null : (year ?? this.year),
+      sort: sort ?? this.sort,
+      descending: descending ?? this.descending,
+      limit: limit ?? this.limit,
+      offset: offset ?? this.offset,
+    );
+  }
+}
+
 class MangaSummary {
   const MangaSummary({
     required this.id,
     required this.source,
     required this.title,
+    this.altTitles = const [],
     this.coverFileName,
     this.status = 'unknown',
     this.contentRating = 'safe',
+    this.demographic,
     this.year,
     this.description = '',
     this.tags = const [],
     this.authors = const [],
+    this.lastChapter,
+    this.updatedAt,
   });
 
   final String id;
   final String source;
   final String title;
+  final List<String> altTitles;
   final String? coverFileName;
   final String status;
   final String contentRating;
+  final String? demographic;
   final int? year;
   final String description;
   final List<String> tags;
   final List<String> authors;
+  final String? lastChapter;
+  final DateTime? updatedAt;
 
   String? coverUrl({int size = 256}) {
     final file = coverFileName;
     if (file == null || file.isEmpty) return null;
     final suffix = size <= 256 ? '.256.jpg' : (size <= 512 ? '.512.jpg' : '');
-    return 'https://uploads.mangadex.org/covers/$id/$file$suffix';
+    return '${ApiConstants.mangaDexUploadsUrl}/covers/$id/$file$suffix';
   }
 }
 
@@ -62,6 +175,25 @@ class ChapterSummary {
   bool get isExternal => externalUrl != null && externalUrl!.isNotEmpty;
 }
 
+class RecentChapterUpdate {
+  const RecentChapterUpdate({
+    required this.chapter,
+    this.mangaTitle,
+    this.coverFileName,
+  });
+
+  final ChapterSummary chapter;
+  final String? mangaTitle;
+  final String? coverFileName;
+
+  String? coverUrl({int size = 256}) {
+    final file = coverFileName;
+    if (file == null || file.isEmpty) return null;
+    final suffix = size <= 256 ? '.256.jpg' : (size <= 512 ? '.512.jpg' : '');
+    return '${ApiConstants.mangaDexUploadsUrl}/covers/${chapter.mangaId}/$file$suffix';
+  }
+}
+
 class ChapterPages {
   const ChapterPages({
     required this.chapterId,
@@ -78,6 +210,14 @@ class ChapterPages {
   final List<String> dataFiles;
   final List<String> dataSaverFiles;
   final DateTime fetchedAt;
+
+  bool isExpired({
+    DateTime? now,
+    Duration ttl = ApiConstants.atHomeBaseUrlTtl,
+  }) {
+    final current = (now ?? DateTime.now().toUtc());
+    return current.difference(fetchedAt) >= ttl;
+  }
 
   List<String> urlsFor({required bool dataSaver}) {
     final quality = dataSaver ? 'data-saver' : 'data';
@@ -102,7 +242,10 @@ class PagedResult<T> {
   final int offset;
   final int limit;
 
-  bool get hasMore => offset + items.length < total;
+  bool get hasMore =>
+      items.isNotEmpty &&
+      offset + items.length < total &&
+      offset + items.length < ApiConstants.maxOffsetPlusLimit;
 }
 
 /// Abstract manga source contract (ADR-007).
@@ -117,7 +260,41 @@ abstract interface class MangaProvider {
     List<String> contentRatings,
   });
 
+  Future<PagedResult<MangaSummary>> queryManga(MangaQuery query);
+
+  Future<PagedResult<MangaSummary>> getPopularManga({
+    int limit = 24,
+    int offset = 0,
+    List<String> languages,
+    List<String> contentRatings,
+  });
+
+  Future<PagedResult<MangaSummary>> getRecentlyUpdatedManga({
+    int limit = 24,
+    int offset = 0,
+    List<String> languages,
+    List<String> contentRatings,
+  });
+
+  Future<PagedResult<MangaSummary>> getNewManga({
+    int limit = 24,
+    int offset = 0,
+    List<String> languages,
+    List<String> contentRatings,
+  });
+
+  Future<PagedResult<RecentChapterUpdate>> getRecentChapters({
+    int limit = 24,
+    int offset = 0,
+    List<String> languages,
+    List<String> contentRatings,
+  });
+
+  Future<List<MangaTag>> getTags();
+
   Future<MangaSummary> getMangaDetails(String mangaId);
+
+  Future<MangaStatistics> getMangaStatistics(String mangaId);
 
   Future<PagedResult<ChapterSummary>> getMangaFeed(
     String mangaId, {
@@ -127,5 +304,8 @@ abstract interface class MangaProvider {
     bool descending = true,
   });
 
-  Future<ChapterPages> getChapterPages(String chapterId);
+  Future<ChapterPages> getChapterPages(
+    String chapterId, {
+    bool forceRefresh = false,
+  });
 }

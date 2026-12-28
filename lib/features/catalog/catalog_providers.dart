@@ -1,0 +1,103 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers/core_providers.dart';
+import '../../data/providers/manga_provider.dart';
+
+/// Cached MangaDex tag catalog (genres, themes, formats).
+final mangaTagsProvider = FutureProvider<List<MangaTag>>((ref) {
+  return ref.watch(mangaProvider).getTags();
+});
+
+/// Home feed: popular manga prioritizing `es-la`.
+final popularMangaProvider =
+    FutureProvider.autoDispose<PagedResult<MangaSummary>>((ref) {
+      return ref.watch(mangaProvider).getPopularManga();
+    });
+
+/// Home feed: manga with the latest uploaded chapters.
+final recentlyUpdatedMangaProvider =
+    FutureProvider.autoDispose<PagedResult<MangaSummary>>((ref) {
+      return ref.watch(mangaProvider).getRecentlyUpdatedManga();
+    });
+
+/// Home feed: newly added titles.
+final newMangaProvider = FutureProvider.autoDispose<PagedResult<MangaSummary>>((
+  ref,
+) {
+  return ref.watch(mangaProvider).getNewManga();
+});
+
+/// Home feed: recent chapters stream with scanlation group attribution.
+final recentChaptersProvider =
+    FutureProvider.autoDispose<PagedResult<RecentChapterUpdate>>((ref) {
+      return ref.watch(mangaProvider).getRecentChapters();
+    });
+
+/// Explore query state controller (search text, filters, sort, pagination).
+class ExploreQueryController extends Notifier<MangaQuery> {
+  @override
+  MangaQuery build() => const MangaQuery();
+
+  void update(MangaQuery next) => state = next;
+
+  void setSearch(String text) {
+    final trimmed = text.trim();
+    state = state.copyWith(
+      query: trimmed,
+      clearQuery: trimmed.isEmpty,
+      sort: trimmed.isEmpty ? MangaSort.followedCount : MangaSort.relevance,
+      offset: 0,
+    );
+  }
+
+  void setOffset(int offset) => state = state.copyWith(offset: offset);
+
+  void reset() => state = const MangaQuery();
+}
+
+final exploreQueryProvider =
+    NotifierProvider<ExploreQueryController, MangaQuery>(
+      ExploreQueryController.new,
+    );
+
+final exploreResultsProvider =
+    FutureProvider.autoDispose<PagedResult<MangaSummary>>((ref) {
+      final query = ref.watch(exploreQueryProvider);
+      return ref.watch(mangaProvider).queryManga(query);
+    });
+
+/// Manga details, statistics, and chapter list providers.
+final mangaDetailsProvider = FutureProvider.autoDispose
+    .family<MangaSummary, String>((ref, mangaId) {
+      return ref.watch(mangaProvider).getMangaDetails(mangaId);
+    });
+
+final mangaStatisticsProvider = FutureProvider.autoDispose
+    .family<MangaStatistics, String>((ref, mangaId) {
+      return ref.watch(mangaProvider).getMangaStatistics(mangaId);
+    });
+
+typedef ChapterFeedArgs = ({
+  String mangaId,
+  List<String> languages,
+  bool descending,
+  int offset,
+});
+
+final mangaFeedProvider = FutureProvider.autoDispose
+    .family<PagedResult<ChapterSummary>, ChapterFeedArgs>((ref, args) {
+      return ref
+          .watch(mangaProvider)
+          .getMangaFeed(
+            args.mangaId,
+            languages: args.languages,
+            descending: args.descending,
+            offset: args.offset,
+          );
+    });
+
+/// Resolves MangaDex@Home page URLs with TTL caching.
+final chapterPagesProvider = FutureProvider.autoDispose
+    .family<ChapterPages, String>((ref, chapterId) {
+      return ref.watch(mangaProvider).getChapterPages(chapterId);
+    });
