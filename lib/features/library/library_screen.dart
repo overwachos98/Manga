@@ -7,8 +7,11 @@ import '../../core/constants/app_constants.dart';
 import '../../core/database/app_database.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/widgets/vineta_widgets.dart';
+import '../../data/providers/manga_provider.dart';
 import '../../l10n/app_localizations.dart';
+import '../catalog/catalog_providers.dart';
 import '../favorites/favorites_view.dart';
+import '../settings/settings_providers.dart';
 
 final libraryEntriesProvider = StreamProvider.autoDispose<List<LibraryEntry>>((
   ref,
@@ -26,6 +29,53 @@ final mangaTitleMapProvider = StreamProvider.autoDispose<Map<String, String>>((
       .watch()
       .map((rows) => {for (final r in rows) r.id: r.title});
 });
+
+/// Completed chapter IDs keyed by `mangaId` derived from `reading_progress`.
+final completedChaptersByMangaProvider =
+    StreamProvider.autoDispose<Map<String, Set<String>>>((ref) {
+      return ref.watch(appDatabaseProvider).watchAllProgress().map((rows) {
+        final map = <String, Set<String>>{};
+        for (final row in rows) {
+          if (!row.isCompleted) continue;
+          map.putIfAbsent(row.mangaId, () => <String>{}).add(row.chapterId);
+        }
+        return map;
+      });
+    });
+
+/// Computes chapters read versus total available chapters for a manga.
+({int read, int total, double ratio, int percent})?
+calculateMangaReadingProgress(
+  Set<String> completedIds,
+  MangaChapterListResult chapters,
+) {
+  final total = chapters.availableChapters.length;
+  if (total <= 0) return null;
+
+  final completedNumbers = <double>{};
+  for (final chapter in chapters.rawChapters) {
+    if (!completedIds.contains(chapter.id)) continue;
+    final numVal = parseChapterNumber(chapter.chapterNumber);
+    if (numVal != null) completedNumbers.add(numVal);
+  }
+
+  var read = 0;
+  for (final chapter in chapters.availableChapters) {
+    final numVal = parseChapterNumber(chapter.chapterNumber);
+    if (completedIds.contains(chapter.id) ||
+        (numVal != null && completedNumbers.contains(numVal))) {
+      read++;
+    }
+  }
+
+  final ratio = (read / total).clamp(0.0, 1.0);
+  return (
+    read: read,
+    total: total,
+    ratio: ratio,
+    percent: (ratio * 100).round(),
+  );
+}
 
 enum _LibrarySort { recent, title, unread }
 
@@ -339,7 +389,10 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Text(_statusLabel(entry.status)),
+                      subtitle: _LibraryEntryProgressSubtitle(
+                        mangaId: entry.mangaId,
+                        statusLabel: _statusLabel(entry.status),
+                      ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -394,6 +447,67 @@ class _AllLibraryTabState extends ConsumerState<_AllLibraryTab> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _LibraryEntryProgressSubtitle extends ConsumerWidget {
+  const _LibraryEntryProgressSubtitle({
+    required this.mangaId,
+    required this.statusLabel,
+  });
+
+  final String mangaId;
+  final String statusLabel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings =
+        ref.watch(appSettingsProvider).value ?? const AppSettingsState();
+    final completedIds =
+        ref.watch(completedChaptersByMangaProvider).value?[mangaId] ??
+        const <String>{};
+    final chapters = ref
+        .watch(
+          mangaAllChaptersProvider((
+            mangaId: mangaId,
+            languagesKey: settings.chapterLanguages.join(','),
+            ratingsKey: settings.contentRatings.join(','),
+            includeUnavailable: true,
+          )),
+        )
+        .value;
+    final progress = chapters == null
+        ? null
+        : calculateMangaReadingProgress(completedIds, chapters);
+
+    if (progress == null) {
+      return Text(statusLabel);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '$statusLabel · ${progress.read}/${progress.total} (${progress.percent}%)',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LinearProgressIndicator(
+              value: progress.ratio,
+              minHeight: 3,
+              backgroundColor: AppColors.border,
+              color: AppColors.accent,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

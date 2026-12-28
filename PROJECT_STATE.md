@@ -128,5 +128,11 @@ Note: The existing abstraction (ADR-007) is named **`MangaProvider`** (not `Mang
 - Moved **Actualizados recientemente** and **Populares** carousels to `ExploreScreen` (shown on initial discovery view before searching/paging), sharing `MangaFeedCarouselSection` in `vineta_widgets.dart`.
 - **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/widget_test.dart test/source_registry_test.dart` → **5/5 passed** (2/2 widget + 3/3 source registry; no APK built).
 
+### 8. Collection Reading Progress — Implemented (Verified)
+- Added `completedChaptersByMangaProvider` (derived from `AppDatabase.watchAllProgress()` where `isCompleted == true`, zero schema changes) and `calculateMangaReadingProgress` helper in `lib/features/library/library_screen.dart`.
+- Reused `mangaAllChaptersProvider` (same `AllChaptersArgs` as Details) and `appSettingsProvider` to compute unique completed chapters vs `availableChapters.length` (matching duplicate scanlation group IDs via `rawChapters` chapter number and excluding unavailable chapters).
+- Updated `ListTile` subtitle via `_LibraryEntryProgressSubtitle` (preserving existing Collection layout) to show `$status · read/total (percent%)` and a `LinearProgressIndicator`.
+- **Verification:** `flutter analyze` → **No issues found!**; `flutter test test/library_progress_test.dart` → **2/2 passed** (no APK built).
+
 ## Next Step
-- Home screen improvements are committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.
+- Collection reading progress is committed on `main` (APK not rebuilt yet). Release APK (`50244c6`) draft upload blocker remains unchanged prior to Phase 5.

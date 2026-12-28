@@ -1,0 +1,144 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vineta/core/database/app_database.dart';
+import 'package:vineta/data/providers/manga_provider.dart';
+import 'package:vineta/features/catalog/catalog_providers.dart';
+import 'package:vineta/features/favorites/favorites_view.dart';
+import 'package:vineta/features/library/library_screen.dart';
+import 'package:vineta/features/settings/settings_providers.dart';
+import 'package:vineta/l10n/app_localizations.dart';
+
+ChapterSummary _chapter(
+  String id,
+  String number, {
+  bool isUnavailable = false,
+}) {
+  return ChapterSummary(
+    id: id,
+    mangaId: 'manga-1',
+    language: 'es-la',
+    chapterNumber: number,
+    pagesCount: 10,
+    isUnavailable: isUnavailable,
+  );
+}
+
+void main() {
+  test('calculateMangaReadingProgress counts unique available chapters', () {
+    final ch1 = _chapter('ch-1', '1');
+    final ch1Dup = _chapter('ch-1-dup', '1');
+    final ch2 = _chapter('ch-2', '2');
+    final ch3 = _chapter('ch-3', '3');
+    final ch4 = _chapter('ch-4', '4');
+    final unavail = _chapter('ch-5-unavail', '5', isUnavailable: true);
+
+    final result = MangaChapterListResult(
+      chapters: [ch1, ch2, ch3, ch4, unavail],
+      availableChapters: [ch1, ch2, ch3, ch4],
+      rawChapters: [ch1, ch1Dup, ch2, ch3, ch4, unavail],
+      rawTotal: 6,
+      unavailableCount: 1,
+    );
+
+    final progress = calculateMangaReadingProgress(
+      {'ch-1-dup', 'ch-2', 'ch-5-unavail'},
+      result,
+    );
+    expect(progress, isNotNull);
+    expect(progress!.read, 2);
+    expect(progress.total, 4);
+    expect(progress.ratio, 0.5);
+    expect(progress.percent, 50);
+
+    final empty = calculateMangaReadingProgress(
+      {'ch-1'},
+      const MangaChapterListResult(
+        chapters: [],
+        availableChapters: [],
+        rawTotal: 0,
+        unavailableCount: 0,
+      ),
+    );
+    expect(empty, isNull);
+  });
+
+  testWidgets('LibraryScreen displays reading progress percentage and bar', (
+    tester,
+  ) async {
+    final now = DateTime.utc(2026, 12, 28);
+    final entry = LibraryEntry(
+      mangaId: 'manga-1',
+      status: 'reading',
+      isFavorite: false,
+      addedAt: now,
+      lastReadAt: now,
+      lastChapterId: 'ch-2',
+      unreadCount: 2,
+    );
+    final chapters = MangaChapterListResult(
+      chapters: [
+        _chapter('ch-1', '1'),
+        _chapter('ch-2', '2'),
+        _chapter('ch-3', '3'),
+        _chapter('ch-4', '4'),
+      ],
+      availableChapters: [
+        _chapter('ch-1', '1'),
+        _chapter('ch-2', '2'),
+        _chapter('ch-3', '3'),
+        _chapter('ch-4', '4'),
+      ],
+      rawTotal: 4,
+      unavailableCount: 0,
+    );
+    const settings = AppSettingsState();
+    final args = (
+      mangaId: 'manga-1',
+      languagesKey: settings.chapterLanguages.join(','),
+      ratingsKey: settings.contentRatings.join(','),
+      includeUnavailable: true,
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          libraryEntriesProvider.overrideWith((ref) => Stream.value([entry])),
+          favoritesProvider.overrideWith((ref) => Stream.value(const [])),
+          mangaTitleMapProvider.overrideWith(
+            (ref) => Stream.value(const {'manga-1': 'Manga Progreso'}),
+          ),
+          completedChaptersByMangaProvider.overrideWith(
+            (ref) => Stream.value(const {
+              'manga-1': {'ch-1', 'ch-2'},
+            }),
+          ),
+          appSettingsProvider.overrideWith(_StaticSettingsController.new),
+          mangaAllChaptersProvider(args).overrideWith((ref) async => chapters),
+        ],
+        child: const MaterialApp(
+          locale: Locale.fromSubtags(languageCode: 'es', countryCode: '419'),
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LibraryScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Manga Progreso'), findsOneWidget);
+    expect(find.textContaining('2/4 (50%)'), findsOneWidget);
+    final indicator = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(indicator.value, 0.5);
+  });
+}
+
+class _StaticSettingsController extends AppSettingsController {
+  @override
+  Future<AppSettingsState> build() async => const AppSettingsState();
+}
