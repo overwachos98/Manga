@@ -32,6 +32,12 @@
 - [x] Cache management (`lib/features/downloads/downloads_screen.dart`): temp cache summary + clear button, offline chapter open & delete.
 - [x] Dependencies: promoted already-locked `crypto: ^3.0.8` to direct dependency in `pubspec.yaml` (zero new downloads).
 - [x] Verification: `flutter analyze` → **No issues found!**; `flutter test` → **16/16 passed**.
+- [x] Release APK (`flutter build apk --release`, zero compilation errors):
+  - **Path:** `/home/antigravity/overwachos98/Manga/build/app/outputs/flutter-apk/app-release.apk`
+  - **Size:** `61,886,721` bytes (`61.9 MB` / `59.0 MiB`)
+  - **Version:** `1.0.0+1` (`versionName=1.0.0`, `versionCode=1`, `applicationId=app.vineta.reader`, `minSdk=24`, `targetSdk=36`)
+  - **Signing:** debug key (placeholder in `android/app/build.gradle.kts`)
+  - **SHA-256:** `293b03e8fb72c79adfebc2360cc972423d4a8def36b1e945af244c541d0df61a`
 
 ## Planned Feature Checklist (12/12 preserved)
 - [~] Home (`Inicio`) — live Continue Reading wired; catalog feed UI binding next
